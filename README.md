@@ -40,7 +40,7 @@ declaration    -> varDecl
 entityDecl     -> ( "tower" | "wave" | "enemy" | "upgrade"  
                   | "ability" | "projectile" | "map" ) IDENTIFIER block  
 
-varDecl        -> "var" IDENTIFIER ( "=" expression )?  
+varDecl        -> "var" IDENTIFIER ( "=" expression )? NEWLINE  
 
 funDecl        -> "function" IDENTIFIER "(" parameters? ")" block  
 parameters     -> IDENTIFIER ( "," IDENTIFIER )*  
@@ -248,6 +248,26 @@ Arithmetic and comparison operations require operands of the appropriate types. 
 
 Runtime errors include a source line number and are reported to standard error. In file mode, a runtime error terminates evaluation with exit code `70`. In the REPL, the error is reported and the prompt remains available for further input.
 
+### Scope and Bindings
+
+- **Paradigm:** Imperative execution.
+- **Mutability:** Variables are mutable.
+- **Scope:** Block scope with static (lexical) lookup. A block creates a new scope, and a nested scope can access bindings from its enclosing scopes.
+- **Binding time:** Runtime, when the declaration executes.
+- **Storage lifetime:** The lifetime of its scope.
+- **Redeclaration:** Redeclaring an existing variable reassigns its value.
+- **Uninitialized declaration:** `var x;` creates `x` with `null`.
+- **Assignment:** `x = value` only reassigns an existing variable; it does not create a new variable.
+- **Undefined variable:** Reading or assigning a variable that has not been declared is a runtime error with exit code `70`.
+
+### Environment
+
+The environment stores variable bindings for the current scope and its enclosing scopes. It provides the following operations:
+
+- `define(name, value)` creates a binding in the current scope.
+- `get(name)` looks up a binding in the current scope and then walks outward through enclosing scopes.
+- `assign(name, value)` updates an existing binding, searching the current scope and then enclosing scopes. It does not create a new binding.
+
 ### Division by Zero
 
 Division by zero produces a runtime error.
@@ -320,4 +340,5 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lab 1    | Defined TDscript's lexical structure, including keywords, operators, literals, identifiers, comments, whitespace handling, and token output behavior. Updated lab0 test expected token output files (`*.expected`) to match the exact string format emitted by the Scanner. |
 | Lab 2 | Implemented expression parsing, operator precedence, associativity, grouping, variables, and assignment expressions. |
-| Lab 3 | Implemented AST expression evaluation, runtime values, strict boolean evaluation, string concatenation, comparisons, equality, runtime errors, `--eval`, and the interactive REPL. |
+| Lab 3 | Implemented AST expression evaluation, runtime values, strict boolean evaluation, string concatenation, comparisons, equality, runtime errors, `--eval`, and the interactive REPL. 
+| Lab 4 | Decided variable scope and binding rules, including block scope, runtime binding, mutable variables, redeclaration behavior, uninitialized variables, undefined-name errors, and the environment operations. |
