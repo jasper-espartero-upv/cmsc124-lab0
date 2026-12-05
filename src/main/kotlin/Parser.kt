@@ -39,7 +39,7 @@ class Parser(private val tokens: List<Token>) {
             null
         }
 
-        consume(TokenType.NEWLINE, "Expect newline after variable declaration.")
+        endOfStatement("Expect newline after variable declaration.")
 
         return Stmt.Var(name, initializer)
     }
@@ -54,14 +54,14 @@ class Parser(private val tokens: List<Token>) {
     // printStatement -> "print" expression NEWLINE ;
     private fun printStatement(): Stmt {
         val value = expression()
-        consume(TokenType.NEWLINE, "Expect newline after value.")
+        endOfStatement("Expect newline after value.")
         return Stmt.Print(value)
     }
 
     // expressionStatement -> expression NEWLINE ;
     private fun expressionStatement(): Stmt {
         val expr = expression()
-        consume(TokenType.NEWLINE, "Expect newline after expression.")
+        endOfStatement(TokenType.NEWLINE, "Expect newline after expression.")
         return Stmt.Expression(expr)
     }
 
@@ -181,6 +181,14 @@ class Parser(private val tokens: List<Token>) {
         }
 
         throw error(peek(), "Expect expression.")
+    }
+
+
+    private fun endOfStatement(message: String) {
+        if (match(TokenType.NEWLINE)) return
+        if (isAtEnd()) return
+
+        throw error(peek(), message)
     }
 
     // Helpers & Error Handling
