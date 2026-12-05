@@ -1,0 +1,1 @@
+print unknown // expect runtime error: Undefined variable 'unknown'.

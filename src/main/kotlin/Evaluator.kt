@@ -1,7 +1,7 @@
 class Evaluator {
 
     // Stores variable names and their current values.
-    private val environment = mutableMapOf<String, Any?>()
+   private var environment = Environment()
 
     fun evaluate(expr: Expr): Any? {
         return when (expr) {
@@ -21,25 +21,41 @@ class Evaluator {
                 evaluateBinary(expr)
 
             // Retrieve the value of an existing variable.
-            is Expr.Variable -> {
-                val name = expr.name.lexeme
-
-                if (!environment.containsKey(name)) {
-                    throw EvaluationError(
-                        expr.name.line,
-                        "Undefined variable '$name'."
-                    )
-                }
-
-                environment[name]
-            }
+            is Expr.Variable ->
+                environment.get(expr.name)
 
             // Evaluate the assigned value and store it.
             is Expr.Assign -> {
                 val value = evaluate(expr.value)
-                environment[expr.name.lexeme] = value
-                value
+                environment.assign(expr.name, value)
             }
+        }
+    }
+
+    fun execute(stmt: Stmt): Any? {
+        return when (stmt) {
+            is Stmt.Expression ->
+                evaluate(stmt.expression)
+
+            is Stmt.Print -> {
+                val value = evaluate(stmt.expression)
+                println(stringify(value))
+                null
+            }
+
+            is Stmt.Var -> {
+                val value = stmt.initializer?.let { evaluate(it) }
+                environment.define(stmt.name.lexeme, value)
+                null
+            }
+
+            else -> null
+        }
+    }
+
+    fun interpret(statements: List<Stmt>) {
+        for (statement in statements) {
+            execute(statement)
         }
     }
 

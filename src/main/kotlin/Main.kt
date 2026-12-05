@@ -13,7 +13,7 @@ fun main(args: Array<String>) {
                 continue
             }
 
-            val scanner = Scanner(line)
+            val scanner = Scanner("$line\n")
             val tokens = scanner.scanTokens()
 
             if (scanner.hadError) {
@@ -21,12 +21,15 @@ fun main(args: Array<String>) {
             }
 
             val parser = Parser(tokens)
-            val expressions = parser.parse()
+            val statements = parser.parse()
 
-            for (expression in expressions) {
+            for (statement in statements) {
                 try {
-                    val result = evaluator.evaluate(expression)
-                    println(evaluator.stringify(result))
+                    val result = evaluator.execute(statement)
+
+                    if (statement is Stmt.Expression) {
+                        println(evaluator.stringify(result))
+                    }
                 } catch (error: EvaluationError) {
                     System.err.println(
                         "[line ${error.line}] RuntimeError: ${error.message}"
@@ -54,7 +57,7 @@ fun main(args: Array<String>) {
         mode = args[0]
         path = args[1]
     } else {
-        mode = "default"
+        mode = "--eval"
         path = args[0]
     }
 
@@ -82,11 +85,13 @@ fun main(args: Array<String>) {
             }
 
             val parser = Parser(tokens)
-            val expressions = parser.parse()
+            val statements = parser.parse()
             val printer = AstPrinter()
 
-            for (expression in expressions) {
-                println(printer.print(expression))
+            for (statement in statements) {
+                if (statement is Stmt.Expression) {
+                    println(printer.print(statement.expression))
+                }
             }
         }
 
@@ -97,13 +102,12 @@ fun main(args: Array<String>) {
             }
 
             val parser = Parser(tokens)
-            val expressions = parser.parse()
+            val statements = parser.parse()
             val evaluator = Evaluator()
 
-            for (expression in expressions) {
+            for (statement in statements) {
                 try {
-                    val result = evaluator.evaluate(expression)
-                    println(evaluator.stringify(result))
+                    evaluator.execute(statement)
                 } catch (error: EvaluationError) {
                     System.err.println(
                         "[line ${error.line}] RuntimeError: ${error.message}"

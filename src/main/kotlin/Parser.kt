@@ -4,12 +4,12 @@ class Parser(private val tokens: List<Token>) {
 
     private class ParseError : RuntimeException()
 
-    fun parse(): List<Expr> {
-        val expressions = mutableListOf<Expr>()
+    fun parse(): List<Stmt> {
+        val statements = mutableListOf<Stmt>()
 
         while (!isAtEnd()) {
             try {
-                expressions.add(expression())
+                statements.add(declaration())
             } catch (error: ParseError) {
                 synchronize()
             }
@@ -19,7 +19,50 @@ class Parser(private val tokens: List<Token>) {
             kotlin.system.exitProcess(65)
         }
 
-        return expressions
+        return statements
+    }
+
+    // declaration -> varDeclaration | statement ;
+    private fun declaration(): Stmt {
+        if (match(TokenType.VAR)) return varDeclaration()
+
+        return statement()
+    }
+
+    // varDeclaration -> "var" IDENTIFIER ( "=" expression )? NEWLINE ;
+    private fun varDeclaration(): Stmt {
+        val name = consume(TokenType.IDENTIFIER, "Expect variable name.")
+
+        val initializer = if (match(TokenType.EQUAL)) {
+            expression()
+        } else {
+            null
+        }
+
+        consume(TokenType.NEWLINE, "Expect newline after variable declaration.")
+
+        return Stmt.Var(name, initializer)
+    }
+
+    // statement -> printStatement | expressionStatement ;
+    private fun statement(): Stmt {
+        if (match(TokenType.PRINT)) return printStatement()
+
+        return expressionStatement()
+    }
+
+    // printStatement -> "print" expression NEWLINE ;
+    private fun printStatement(): Stmt {
+        val value = expression()
+        consume(TokenType.NEWLINE, "Expect newline after value.")
+        return Stmt.Print(value)
+    }
+
+    // expressionStatement -> expression NEWLINE ;
+    private fun expressionStatement(): Stmt {
+        val expr = expression()
+        consume(TokenType.NEWLINE, "Expect newline after expression.")
+        return Stmt.Expression(expr)
     }
 
     // expression -> assignment ;
@@ -187,7 +230,8 @@ class Parser(private val tokens: List<Token>) {
         advance()
 
         while (!isAtEnd()) {
-            if (previous().line != peek().line) return
+            if (previous().type == TokenType.NEWLINE) return
+
             advance()
         }
     }

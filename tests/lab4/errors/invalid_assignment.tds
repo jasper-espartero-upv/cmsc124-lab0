@@ -1,0 +1,1 @@
+5 = 10 // expect error: Invalid assignment target.

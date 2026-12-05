@@ -19,6 +19,7 @@ enum class TokenType {
     DOT,
 
     VAR,
+    PRINT,
     IF,
     ELSE,
     WHILE,
@@ -41,5 +42,6 @@ enum class TokenType {
     IDENTIFIER,
     STRING,
 
+    NEWLINE,
     EOF
 }
