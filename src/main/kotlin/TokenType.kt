@@ -41,5 +41,6 @@ enum class TokenType {
     IDENTIFIER,
     STRING,
 
+    NEWLINE,
     EOF
 }

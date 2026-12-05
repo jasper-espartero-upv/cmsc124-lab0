@@ -56,7 +56,10 @@ class Scanner(private val source: String) {
             '"' -> string()
 
             ' ', '\r', '\t' -> { /* Discard whitespace */ }
-            '\n' -> line++
+            '\n' -> {
+                addToken(TokenType.NEWLINE)
+                line++
+            }
 
             else -> reportError(line, "Unexpected character: $c")
         }

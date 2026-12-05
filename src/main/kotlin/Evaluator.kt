@@ -1,7 +1,7 @@
 class Evaluator {
 
     // Stores variable names and their current values.
-   private val environment = Environment()
+   private var environment = Environment()
 
     fun evaluate(expr: Expr): Any? {
         return when (expr) {
@@ -29,6 +29,27 @@ class Evaluator {
                 val value = evaluate(expr.value)
                 environment.assign(expr.name, value)
             }
+        }
+    }
+
+    fun execute(stmt: Stmt): Any? {
+        return when (stmt) {
+            is Stmt.Expression ->
+                evaluate(stmt.expression)
+
+            is Stmt.Var -> {
+                val value = stmt.initializer?.let { evaluate(it) }
+                environment.define(stmt.name.lexeme, value)
+                null
+            }
+
+            else -> null
+        }
+    }
+
+    fun interpret(statements: List<Stmt>) {
+        for (statement in statements) {
+            execute(statement)
         }
     }
 
