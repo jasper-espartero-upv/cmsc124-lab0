@@ -37,6 +37,12 @@ class Evaluator {
             is Stmt.Expression ->
                 evaluate(stmt.expression)
 
+            is Stmt.Print -> {
+                val value = evaluate(stmt.expression)
+                println(stringify(value))
+                null
+            }
+
             is Stmt.Var -> {
                 val value = stmt.initializer?.let { evaluate(it) }
                 environment.define(stmt.name.lexeme, value)

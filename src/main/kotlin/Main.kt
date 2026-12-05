@@ -57,7 +57,7 @@ fun main(args: Array<String>) {
         mode = args[0]
         path = args[1]
     } else {
-        mode = "default"
+        mode = "--eval"
         path = args[0]
     }
 

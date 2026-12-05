@@ -133,6 +133,7 @@ class Scanner(private val source: String) {
         val text = source.substring(start, current)
         when (text) {
             "var" -> addToken(TokenType.VAR)
+            "print" -> addToken(TokenType.PRINT)
             "if" -> addToken(TokenType.IF)
             "else" -> addToken(TokenType.ELSE)
             "while" -> addToken(TokenType.WHILE)

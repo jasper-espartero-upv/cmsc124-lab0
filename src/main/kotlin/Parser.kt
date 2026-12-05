@@ -46,7 +46,16 @@ class Parser(private val tokens: List<Token>) {
 
     // statement -> printStatement | expressionStatement ;
     private fun statement(): Stmt {
+        if (match(TokenType.PRINT)) return printStatement()
+
         return expressionStatement()
+    }
+
+    // printStatement -> "print" expression NEWLINE ;
+    private fun printStatement(): Stmt {
+        val value = expression()
+        consume(TokenType.NEWLINE, "Expect newline after value.")
+        return Stmt.Print(value)
     }
 
     // expressionStatement -> expression NEWLINE ;
