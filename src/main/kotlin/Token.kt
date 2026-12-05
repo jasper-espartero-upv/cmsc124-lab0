@@ -5,6 +5,8 @@ class Token(
     val line: Int
 ) {
     override fun toString(): String {
-        return "Token(type=$type, lexeme=$lexeme, literal=$literal, line=$line)"
+        // show newline as '\n' so tokens print as one line
+        val shown = if (type == TokenType.NEWLINE) "\\n" else lexeme
+        return "Token(type=$type, lexeme=$shown, literal=$literal, line=$line)"
     }
 }
