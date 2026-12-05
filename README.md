@@ -248,25 +248,50 @@ Arithmetic and comparison operations require operands of the appropriate types. 
 
 Runtime errors include a source line number and are reported to standard error. In file mode, a runtime error terminates evaluation with exit code `70`. In the REPL, the error is reported and the prompt remains available for further input.
 
-### Scope and Bindings
+### Scope and bindings
 
-- **Paradigm:** Imperative execution.
-- **Mutability:** Variables are mutable.
-- **Scope:** Block scope with static (lexical) lookup. A block creates a new scope, and a nested scope can access bindings from its enclosing scopes.
-- **Binding time:** Runtime, when the declaration executes.
-- **Storage lifetime:** The lifetime of its scope.
-- **Redeclaration:** Redeclaring an existing variable reassigns its value.
-- **Uninitialized declaration:** `var x;` creates `x` with `null`.
-- **Assignment:** `x = value` only reassigns an existing variable; it does not create a new variable.
-- **Undefined variable:** Reading or assigning a variable that has not been declared is a runtime error with exit code `70`.
+- **Paradigm:** TDscript follows an imperative programming paradigm.
+- **Mutability:** Variables are mutable. Their values can be changed through assignment.
+- **Scope:** TDscript uses block scope with static (lexical) scope lookup. A variable declared inside a block belongs to that block. A nested block can access variables declared in its enclosing scopes, but an enclosing scope cannot access variables declared only inside a nested block.
+- **Binding time:** Variable bindings are established at runtime, when the variable declaration is executed.
+- **Storage lifetime:** A variable remains available for the lifetime of its scope. When execution leaves that scope, its local bindings are no longer accessible. Variables in the global scope remain available throughout program execution. In the REPL, global bindings persist between input lines.
+- **Redeclaration:** Redeclaring a variable in the same scope is allowed and updates its existing value. It does not create a separate binding.
+- **Uninitialized variable:** A declaration without an initializer, such as `var x`, creates the variable with the value `null`.
+- **Assignment:** An assignment such as `x = 10` updates an existing variable. Assignment does not implicitly declare a new variable.
+- **Undefined variable:** Reading or assigning a variable that has not been declared produces a runtime error with exit code `70`.
 
-### Environment
+### Environment and lookup rules
 
-The environment stores variable bindings for the current scope and its enclosing scopes. It provides the following operations:
+TDscript uses an environment to store variable names and their associated values. Each environment represents a scope and may refer to an enclosing environment.
 
-- `define(name, value)` creates a binding in the current scope.
-- `get(name)` looks up a binding in the current scope and then walks outward through enclosing scopes.
-- `assign(name, value)` updates an existing binding, searching the current scope and then enclosing scopes. It does not create a new binding.
+The environment provides three operations:
+
+- `define(name, value)` creates or updates a binding in the current scope only.
+- `get(name)` searches for a variable in the current scope. If it is not found, the search continues through enclosing scopes until the variable is found or no enclosing scope remains.
+- `assign(name, value)` searches for an existing variable in the current scope and then enclosing scopes. It updates the first matching binding and does not create a new variable.
+
+**Worked lookup trace**
+
+Consider three nested scopes:
+
+| Scope | Declared variables |
+|---|---|
+| Outer | `x = 10` |
+| Middle | `y = 20` |
+| Inner | `z = 30` |
+
+If the program reads `x` while executing inside the Inner scope, lookup proceeds as follows:
+
+1. Check the Inner scope. `x` is not declared there.
+2. Check the Middle scope. `x` is not declared there either.
+3. Check the Outer scope. `x` is found with the value `10`.
+4. Return `10`.
+
+The lookup stops as soon as it finds the variable. If the variable is not found in any enclosing scope, TDscript reports an undefined-variable runtime error.
+
+**Shadowing**
+
+If an Inner scope declares another variable named `x`, that declaration creates or updates the binding in the Inner scope. References to `x` inside that scope resolve to the Inner binding, hiding the Outer binding. The Outer binding remains unchanged and becomes accessible again after leaving the Inner scope.
 
 ### Division by Zero
 
