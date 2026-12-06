@@ -7,7 +7,11 @@ class Parser(private val tokens: List<Token>) {
     fun parse(): List<Stmt> {
         val statements = mutableListOf<Stmt>()
 
-        while (!isAtEnd()) {
+        while (true) {
+            // skip all blank lines
+            skipBlankLines()
+            if (isAtEnd()) break
+
             try {
                 statements.add(declaration())
             } catch (error: ParseError) {
@@ -61,7 +65,7 @@ class Parser(private val tokens: List<Token>) {
     // expressionStatement -> expression NEWLINE ;
     private fun expressionStatement(): Stmt {
         val expr = expression()
-        endOfStatement(TokenType.NEWLINE, "Expect newline after expression.")
+        endOfStatement("Expect newline after expression.")
         return Stmt.Expression(expr)
     }
 
@@ -234,6 +238,11 @@ class Parser(private val tokens: List<Token>) {
         return ParseError()
     }
 
+    private fun skipBlankLines() {
+        while (match(TokenType.NEWLINE)) {
+            // match() already consumed the NEWLINE; nothing else to do.
+        }
+    }
     private fun synchronize() {
         advance()
 
