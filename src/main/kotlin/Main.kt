@@ -121,9 +121,6 @@ fun main(args: Array<String>) {
         // --eval evaluates each expression and prints its result.
         // default runs the program and only outputs print statements
         "default", "--eval" -> {
-            if (scanner.hadError) {
-                kotlin.system.exitProcess(65)
-            }
 
             val parser = Parser(tokens)
             val statements = parser.parse()
