@@ -23,6 +23,11 @@ fun main(args: Array<String>) {
             val parser = Parser(tokens)
             val statements = parser.parse()
 
+            // the errors were already reported, skip this input but keep the REPL running
+            if (parser.hadError) {
+                continue
+            }
+
             for (statement in statements) {
                 try {
                     val result = evaluator.execute(statement)
@@ -89,6 +94,10 @@ fun main(args: Array<String>) {
             val statements = parser.parse()
             val printer = AstPrinter()
 
+            if (parser.hadError) {
+                kotlin.system.exitProcess(65)
+            }
+
             for (statement in statements) {
                 if (statement is Stmt.Expression) {
                     println(printer.print(statement.expression))
@@ -106,6 +115,11 @@ fun main(args: Array<String>) {
             val parser = Parser(tokens)
             val statements = parser.parse()
             val evaluator = Evaluator()
+
+            // report every syntax error first, and run nothing if there were any
+            if (parser.hadError) {
+                kotlin.system.exitProcess(65)
+            }
 
             for (statement in statements) {
                 try {
