@@ -1,6 +1,5 @@
 {
   "ext": ".tds",
   "mode": "sidecar",
-  "flag": "--eval",
   "run_entrypoint": "./run"
 }
