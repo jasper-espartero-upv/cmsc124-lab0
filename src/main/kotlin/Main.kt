@@ -102,15 +102,12 @@ fun main(args: Array<String>) {
 
         // --parse prints the AST representation of each expression.
         "--parse" -> {
-            if (scanner.hadError) {
-                kotlin.system.exitProcess(65)
-            }
-
             val parser = Parser(tokens)
             val statements = parser.parse()
             val printer = AstPrinter()
 
-            if (parser.hadError) {
+            // parse even after a lexical error, so syntax errors are reported too
+            if (scanner.hadError || parser.hadError) {
                 kotlin.system.exitProcess(65)
             }
 
@@ -132,8 +129,8 @@ fun main(args: Array<String>) {
             val statements = parser.parse()
             val evaluator = Evaluator()
 
-            // report every syntax error first, and run nothing if there were any
-            if (parser.hadError) {
+            // report every lexical and syntax error first, and run nothing if there were any
+            if (scanner.hadError || parser.hadError) {
                 kotlin.system.exitProcess(65)
             }
 
