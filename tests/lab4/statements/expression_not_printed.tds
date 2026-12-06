@@ -1,0 +1,5 @@
+// expect nothing
+// Bare expressions are evaluated but not printed when running a program.
+1 + 2
+var x = 3
+x = 4

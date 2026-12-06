@@ -1,0 +1,7 @@
+// A program with blank lines, comment-only lines, and no newline at the end.
+
+print "first" // expect: first
+
+// a comment on its own line
+
+print "second" // expect: second
