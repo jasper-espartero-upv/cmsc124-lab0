@@ -1,0 +1,6 @@
+var hp = 100
+{
+  hp = hp - 25
+  print hp // expect: 75
+}
+print hp // expect: 75

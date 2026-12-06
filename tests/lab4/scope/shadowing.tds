@@ -1,0 +1,6 @@
+var name = "tower"
+{
+  var name = "wave"
+  print name // expect: wave
+}
+print name // expect: tower

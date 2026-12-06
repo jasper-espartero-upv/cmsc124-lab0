@@ -1,0 +1,4 @@
+{
+  print ( // expect error: Expect expression.
+  print "still inside"
+}

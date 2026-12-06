@@ -1,0 +1,10 @@
+{ print "one-line block" } // expect: one-line block
+{ { print "nested" } } // expect: nested
+{
+
+  // comment line inside a block
+
+  print "inside" // expect: inside
+
+}
+{}
