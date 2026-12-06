@@ -30,47 +30,48 @@
 
 The order of precedence is as shown, from loosest to tightest:
 
+```text
 program        -> NEWLINE* ( declaration NEWLINE* )* EOF
 
-declaration    -> varDecl  
-| funDecl  
-| entityDecl  
-| statement
+declaration    -> varDecl
+                | funDecl
+                | entityDecl
+                | statement
 
-entityDecl     -> ( "tower" | "wave" | "enemy" | "upgrade"  
-| "ability" | "projectile" | "map" ) IDENTIFIER block
+entityDecl     -> ( "tower" | "wave" | "enemy" | "upgrade"
+                  | "ability" | "projectile" | "map" ) IDENTIFIER block
 
 varDecl        -> "var" IDENTIFIER ( "=" expression )? statementEnd
 
-funDecl        -> "function" IDENTIFIER "(" parameters? ")" block  
+funDecl        -> "function" IDENTIFIER "(" parameters? ")" block
 parameters     -> IDENTIFIER ( "," IDENTIFIER )*
 
-statement     -> printStmt
-| exprStmt
-| ifStmt
-| whileStmt
-| forStmt
-| returnStmt
-| block
+statement      -> printStmt
+                | exprStmt
+                | ifStmt
+                | whileStmt
+                | forStmt
+                | returnStmt
+                | block
 
-printStmt     -> "print" expression statementEnd  
-exprStmt      -> expression statementEnd  
-ifStmt         -> "if" "(" expression ")" statement ( "else" statement )?  
-whileStmt      -> "while" "(" expression ")" statement  
-forStmt        -> "for" "(" ( varDecl | exprStmt )? ","? expression? ","? expression? ")" statement  
-returnStmt     -> "return" expression?  
-block          -> "{" NEWLINE* ( declaration NEWLINE* )* "}" statementEnd  
+printStmt      -> "print" expression statementEnd
+exprStmt       -> expression statementEnd
+ifStmt         -> "if" "(" expression ")" statement ( "else" statement )?
+whileStmt      -> "while" "(" expression ")" statement
+forStmt        -> "for" "(" ( varDecl | exprStmt )? ","? expression? ","? expression? ")" statement
+returnStmt     -> "return" expression?
+block          -> "{" NEWLINE* ( declaration NEWLINE* )* "}" statementEnd
 statementEnd   -> NEWLINE | EOF | (before) "}"
 
-expression     -> assignment  
-assignment     -> IDENTIFIER "=" assignment | equality  
-equality       -> comparison ( ("!=" | "==") comparison )*  
-comparison     -> term ( (">" | ">=" | "<" | "<=") term )*  
-term           -> factor ( ("+" | "-") factor )*  
+expression     -> assignment
+assignment     -> IDENTIFIER "=" assignment | equality
+equality       -> comparison ( ("!=" | "==") comparison )*
+comparison     -> term ( (">" | ">=" | "<" | "<=") term )*
+term           -> factor ( ("+" | "-") factor )*
 factor         -> unary ( ("*" | "/") unary )*
-unary          -> ("!" | "-") unary | primary  
+unary          -> ("!" | "-") unary | primary
 primary        -> NUMBER | STRING | IDENTIFIER | "null" | "true" | "false" | "(" expression ")"
-
+```
 
 Exit codes: 0 for successful execution, 65 for lexical or syntax errors, and 70 for runtime errors.
 
