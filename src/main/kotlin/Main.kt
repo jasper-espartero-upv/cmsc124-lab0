@@ -53,11 +53,12 @@ fun main(args: Array<String>) {
             println("Usage: ./run ${args[0]} <path>")
             return
         }
-
+        // runs when flag is specified
         mode = args[0]
         path = args[1]
     } else {
-        mode = "--eval"
+        // when flag isn't specified, use default
+        mode = "default"
         path = args[0]
     }
 
@@ -67,8 +68,8 @@ fun main(args: Array<String>) {
     val tokens = scanner.scanTokens()
 
     when (mode) {
-        // Default mode and --tokenize print the tokens.
-        "default", "--tokenize" -> {
+        // --tokenize prints the tokens.
+        "--tokenize" -> {
             for (token in tokens) {
                 println(token)
             }
@@ -96,7 +97,8 @@ fun main(args: Array<String>) {
         }
 
         // --eval evaluates each expression and prints its result.
-        "--eval" -> {
+        // default runs the program and only outputs print statements
+        "default", "--eval" -> {
             if (scanner.hadError) {
                 kotlin.system.exitProcess(65)
             }
@@ -107,7 +109,11 @@ fun main(args: Array<String>) {
 
             for (statement in statements) {
                 try {
-                    evaluator.execute(statement)
+                    val result = evaluator.execute(statement)
+
+                    if (mode == "--eval" && statement is Stmt.Expression) {
+                        println(evaluator.stringify(result))
+                    }
                 } catch (error: EvaluationError) {
                     System.err.println(
                         "[line ${error.line}] RuntimeError: ${error.message}"
