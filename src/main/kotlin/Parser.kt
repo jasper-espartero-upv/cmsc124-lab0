@@ -232,6 +232,9 @@ class Parser(private val tokens: List<Token>) {
         hadError = true
         if (token.type == TokenType.EOF) {
             System.err.println("[line ${token.line}] Error at end: $message")
+        } else if (token.type == TokenType.NEWLINE) {
+            // a NEWLINE's lexeme is a real line break, printing it would split the message
+            System.err.println("[line ${token.line}] Error at end of line: $message")
         } else {
             System.err.println("[line ${token.line}] Error at '${token.lexeme}': $message")
         }
