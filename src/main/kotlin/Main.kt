@@ -4,21 +4,37 @@ import java.io.File
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
         val evaluator = Evaluator()
+        val pending = StringBuilder()
 
         while (true) {
-            print("> ")
+            // "." means a block is still open
+            print(if (pending.isEmpty()) "> " else ". ")
+
             val line = readLine() ?: break
 
-            if (line.isBlank()) {
+            if (pending.isEmpty() && line.isBlank()) {
                 continue
             }
 
-            val scanner = Scanner("$line\n")
+            pending.append(line).append('\n')
+
+            val scanner = Scanner(pending.toString())
             val tokens = scanner.scanTokens()
 
             if (scanner.hadError) {
+                pending.clear()
                 continue
             }
+            
+            // keep reading lines until every "{" is closed
+            val openBlocks = tokens.count { it.type == TokenType.LEFT_BRACE } -
+                    tokens.count { it.type == TokenType.RIGHT_BRACE }
+
+            if (openBlocks > 0) {
+                continue
+            }
+
+            pending.clear()
 
             val parser = Parser(tokens)
             val statements = parser.parse()
