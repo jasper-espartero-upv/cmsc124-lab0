@@ -347,7 +347,7 @@ The whole file is scanned and parsed before anything runs. Every lexical and syn
 
 | Folder | Activity | Mode | Flag |
 |---|---|---|---|
-| tests/lab0 | Setup | sidecar | `--tokenize` |
+| tests/lab0 | Basic interpreter test | sidecar | none |
 | tests/lab1 | Scanner | sidecar | `--tokenize` |
 | tests/lab2 | Parser | sidecar | `--parse` |
 | tests/lab3 | Evaluator | inline | `--eval` |
@@ -389,7 +389,7 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 
 | Activity | What changed in the language                                                                                                                          |
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Lab 1    | Defined TDscript's lexical structure, including keywords, operators, literals, identifiers, comments, whitespace handling, and token output behavior. Updated lab0 test expected token output files (`*.expected`) to match the exact string format emitted by the Scanner. |
+| Lab 1 | Defined TDscript's lexical structure, including keywords, operators, literals, identifiers, comments, whitespace handling, and token output behavior. |
 | Lab 2 | Implemented expression parsing, operator precedence, associativity, grouping, variables, and assignment expressions. |
 | Lab 3 | Implemented AST expression evaluation, runtime values, strict boolean evaluation, string concatenation, comparisons, equality, runtime errors, `--eval`, and the interactive REPL. |
-| Lab 4 | Decided variable scope and binding rules, including block scope, runtime binding, mutable variables, redeclaration behavior, uninitialized variables, undefined-name errors, and the environment operations. Added `print`, expression statements, and `{ }` blocks with nested scope. Newlines now produce `NEWLINE` tokens and end statements (lab0 and lab1 now use `--tokenize`, and lab1's expected output includes `NEWLINE` tokens). `./run <file>` runs a program, while `--eval` also prints expression values. All lexical and syntax errors are reported before exiting with `65`. The REPL accepts multi-line blocks. |
+| Lab 4 | Decided variable scope and binding rules, including block scope, runtime binding, mutable variables, redeclaration behavior, uninitialized variables, undefined-name errors, and the environment operations. Added `print`, expression statements, and `{ }` blocks with nested scope. Newlines now produce `NEWLINE` tokens and end statements. Lab 1 continues to use `--tokenize`, and its expected output includes `NEWLINE` tokens. Lab 0 now runs a TDscript program using the default interpreter mode. `./run <file>` runs a program, while `--eval` also prints expression values. All lexical and syntax errors are reported before exiting with `65`. The REPL accepts multi-line blocks. |
