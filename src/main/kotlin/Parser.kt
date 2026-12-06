@@ -48,11 +48,37 @@ class Parser(private val tokens: List<Token>) {
         return Stmt.Var(name, initializer)
     }
 
-    // statement -> printStatement | expressionStatement ;
+    // statement -> printStatement | blockStatement | expressionStatement ;
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
+        if (match(TokenType.LEFT_BRACE)) return blockStatement()
 
         return expressionStatement()
+    }
+
+    // blockStatement -> block NEWLINE ;
+    private fun blockStatement(): Stmt {
+        val statements = block()
+        endOfStatement("Expect newline after block.")
+        return Stmt.Block(statements)
+    }
+
+    // block -> "{" NEWLINE* ( declaration NEWLINE* )* "}" ;
+    // parses the declarations up to and including the closing "}"
+    private fun block(): List<Stmt> {
+        val statements = mutableListOf<Stmt>()
+
+        skipBlankLines()
+
+        // the isAtEnd() check stops an unclosed "{" from looping forever
+        // at EOF the loop ends and consume() reports the missing "}"
+        while (!check(TokenType.RIGHT_BRACE) && !isAtEnd()) {
+            statements.add(declaration())
+            skipBlankLines()
+        }
+
+        consume(TokenType.RIGHT_BRACE, "Expect '}' after block.")
+        return statements
     }
 
     // printStatement -> "print" expression NEWLINE ;
@@ -187,10 +213,11 @@ class Parser(private val tokens: List<Token>) {
         throw error(peek(), "Expect expression.")
     }
 
-
+    // statements end at newline, eof, or right before the '}' that closes its block
     private fun endOfStatement(message: String) {
         if (match(TokenType.NEWLINE)) return
         if (isAtEnd()) return
+        if (check(TokenType.RIGHT_BRACE)) return
 
         throw error(peek(), message)
     }

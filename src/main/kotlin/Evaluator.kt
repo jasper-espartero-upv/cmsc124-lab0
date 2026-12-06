@@ -49,7 +49,27 @@ class Evaluator {
                 null
             }
 
-            else -> null
+            // a block runs in a new scope whose parent is the current scope
+            is Stmt.Block -> {
+                executeBlock(stmt.statements, Environment(environment))
+                null
+            }
+
+            // no else branch, Stmt is sealed, so the compiler rejects this
+        }
+    }
+
+    fun executeBlock(statements: List<Stmt>, scope: Environment) {
+        val previous = environment
+
+        try {
+            environment = scope
+
+            for (statement in statements) {
+                execute(statement)
+            }
+        } finally {
+            environment = previous
         }
     }
 
