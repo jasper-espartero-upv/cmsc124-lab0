@@ -1,0 +1,3 @@
+print 1 @ 2 // expect error: Unexpected character: @
+var = 3 // expect error: Expect variable name.
+print "never runs"

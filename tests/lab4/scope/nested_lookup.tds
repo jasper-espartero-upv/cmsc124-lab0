@@ -1,0 +1,10 @@
+var x = 10
+{
+  var y = 20
+  {
+    var z = 30
+    print x // expect: 10
+    print y // expect: 20
+    print z // expect: 30
+  }
+}

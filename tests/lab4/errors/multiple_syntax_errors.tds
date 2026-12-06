@@ -1,0 +1,5 @@
+// Every syntax error is reported, and no statement runs.
+print (1 + // expect error: Expect expression.
+var = 3 // expect error: Expect variable name.
+print 2 2 // expect error: Expect newline after value.
+print "never runs"

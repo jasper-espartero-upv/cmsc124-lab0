@@ -1,32 +1,41 @@
 class Parser(private val tokens: List<Token>) {
     private var current = 0
-    private var hadError = false
 
+    // true once any syntax error has been reported, the caller just decides what to
+    // do about it, file modes exit with 65, the REPL just skips that input
+    var hadError = false
+        private set
     private class ParseError : RuntimeException()
 
     fun parse(): List<Stmt> {
         val statements = mutableListOf<Stmt>()
 
-        while (!isAtEnd()) {
-            try {
-                statements.add(declaration())
-            } catch (error: ParseError) {
-                synchronize()
-            }
-        }
+        while (true) {
+            // skip all blank lines
+            skipBlankLines()
+            if (isAtEnd()) break
 
-        if (hadError) {
-            kotlin.system.exitProcess(65)
+            // catches '}' with no matching '{'
+            if (check(TokenType.RIGHT_BRACE)) {
+                error(advance(), "Unexpected '}' without a matching '{'.")
+                continue
+            }
+
+            declaration()?.let { statements.add(it) }
         }
 
         return statements
     }
 
     // declaration -> varDeclaration | statement ;
-    private fun declaration(): Stmt {
-        if (match(TokenType.VAR)) return varDeclaration()
-
-        return statement()
+    // catches syntax errors, returns null for statements with an error
+    private fun declaration(): Stmt? {
+        return try {
+            if (match(TokenType.VAR)) varDeclaration() else statement()
+        } catch (error: ParseError) {
+            synchronize()
+            null
+        }
     }
 
     // varDeclaration -> "var" IDENTIFIER ( "=" expression )? NEWLINE ;
@@ -39,29 +48,55 @@ class Parser(private val tokens: List<Token>) {
             null
         }
 
-        consume(TokenType.NEWLINE, "Expect newline after variable declaration.")
+        endOfStatement("Expect newline after variable declaration.")
 
         return Stmt.Var(name, initializer)
     }
 
-    // statement -> printStatement | expressionStatement ;
+    // statement -> printStatement | blockStatement | expressionStatement ;
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
+        if (match(TokenType.LEFT_BRACE)) return blockStatement()
 
         return expressionStatement()
+    }
+
+    // blockStatement -> block NEWLINE ;
+    private fun blockStatement(): Stmt {
+        val statements = block()
+        endOfStatement("Expect newline after block.")
+        return Stmt.Block(statements)
+    }
+
+    // block -> "{" NEWLINE* ( declaration NEWLINE* )* "}" ;
+    // parses the declarations up to and including the closing "}"
+    private fun block(): List<Stmt> {
+        val statements = mutableListOf<Stmt>()
+
+        skipBlankLines()
+
+        // the isAtEnd() check stops an unclosed "{" from looping forever
+        // at EOF the loop ends and consume() reports the missing "}"
+        while (!check(TokenType.RIGHT_BRACE) && !isAtEnd()) {
+            declaration()?.let { statements.add(it) }
+            skipBlankLines()
+        }
+
+        consume(TokenType.RIGHT_BRACE, "Expect '}' after block.")
+        return statements
     }
 
     // printStatement -> "print" expression NEWLINE ;
     private fun printStatement(): Stmt {
         val value = expression()
-        consume(TokenType.NEWLINE, "Expect newline after value.")
+        endOfStatement("Expect newline after value.")
         return Stmt.Print(value)
     }
 
     // expressionStatement -> expression NEWLINE ;
     private fun expressionStatement(): Stmt {
         val expr = expression()
-        consume(TokenType.NEWLINE, "Expect newline after expression.")
+        endOfStatement("Expect newline after expression.")
         return Stmt.Expression(expr)
     }
 
@@ -123,10 +158,7 @@ class Parser(private val tokens: List<Token>) {
     private fun term(): Expr {
         var expr = factor()
 
-        while (check(TokenType.MINUS) || check(TokenType.PLUS)) {
-            if (peek().line != previous().line) break
-
-            advance()
+        while (match(TokenType.MINUS, TokenType.PLUS)) {
             val operator = previous()
             val right = factor()
             expr = Expr.Binary(expr, operator, right)
@@ -183,6 +215,14 @@ class Parser(private val tokens: List<Token>) {
         throw error(peek(), "Expect expression.")
     }
 
+    // statements end at newline, eof, or right before the '}' that closes its block
+    private fun endOfStatement(message: String) {
+        if (match(TokenType.NEWLINE)) return
+        if (isAtEnd()) return
+        if (check(TokenType.RIGHT_BRACE)) return
+
+        throw error(peek(), message)
+    }
     // Helpers & Error Handling
 
     private fun peek(): Token = tokens[current]
@@ -220,19 +260,29 @@ class Parser(private val tokens: List<Token>) {
         hadError = true
         if (token.type == TokenType.EOF) {
             System.err.println("[line ${token.line}] Error at end: $message")
+        } else if (token.type == TokenType.NEWLINE) {
+            // a NEWLINE's lexeme is a real line break, printing it would split the message
+            System.err.println("[line ${token.line}] Error at end of line: $message")
         } else {
             System.err.println("[line ${token.line}] Error at '${token.lexeme}': $message")
         }
         return ParseError()
     }
 
+    private fun skipBlankLines() {
+        while (match(TokenType.NEWLINE)) {
+            // match() already consumed the NEWLINE; nothing else to do.
+        }
+    }
+
+    // after a syntax error, skips the rest of the statement
     private fun synchronize() {
-        advance()
-
         while (!isAtEnd()) {
-            if (previous().type == TokenType.NEWLINE) return
+            // leave a "}" for the block() that owns it
+            if (check(TokenType.RIGHT_BRACE)) return
 
-            advance()
+            // a newline ends the broken statement, continue on the next line
+            if (advance().type == TokenType.NEWLINE) return
         }
     }
 }

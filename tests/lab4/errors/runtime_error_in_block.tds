@@ -1,0 +1,6 @@
+var a = "before"
+print a // expect: before
+{
+  print missing // expect runtime error: Undefined variable 'missing'.
+}
+print "never runs"

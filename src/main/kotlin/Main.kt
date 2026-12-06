@@ -4,24 +4,45 @@ import java.io.File
 fun main(args: Array<String>) {
     if (args.isEmpty()) {
         val evaluator = Evaluator()
+        val pending = StringBuilder()
 
         while (true) {
-            print("> ")
+            // "." means a block is still open
+            print(if (pending.isEmpty()) "> " else ". ")
+
             val line = readLine() ?: break
 
-            if (line.isBlank()) {
+            if (pending.isEmpty() && line.isBlank()) {
                 continue
             }
 
-            val scanner = Scanner("$line\n")
+            pending.append(line).append('\n')
+
+            val scanner = Scanner(pending.toString())
             val tokens = scanner.scanTokens()
 
             if (scanner.hadError) {
+                pending.clear()
+                continue
+            }
+            
+            // keep reading lines until every "{" is closed
+            val openBlocks = tokens.count { it.type == TokenType.LEFT_BRACE } -
+                    tokens.count { it.type == TokenType.RIGHT_BRACE }
+
+            if (openBlocks > 0) {
                 continue
             }
 
+            pending.clear()
+
             val parser = Parser(tokens)
             val statements = parser.parse()
+
+            // the errors were already reported, skip this input but keep the REPL running
+            if (parser.hadError) {
+                continue
+            }
 
             for (statement in statements) {
                 try {
@@ -53,11 +74,12 @@ fun main(args: Array<String>) {
             println("Usage: ./run ${args[0]} <path>")
             return
         }
-
+        // runs when flag is specified
         mode = args[0]
         path = args[1]
     } else {
-        mode = "--eval"
+        // when flag isn't specified, use default
+        mode = "default"
         path = args[0]
     }
 
@@ -67,8 +89,8 @@ fun main(args: Array<String>) {
     val tokens = scanner.scanTokens()
 
     when (mode) {
-        // Default mode and --tokenize print the tokens.
-        "default", "--tokenize" -> {
+        // --tokenize prints the tokens.
+        "--tokenize" -> {
             for (token in tokens) {
                 println(token)
             }
@@ -80,13 +102,14 @@ fun main(args: Array<String>) {
 
         // --parse prints the AST representation of each expression.
         "--parse" -> {
-            if (scanner.hadError) {
-                kotlin.system.exitProcess(65)
-            }
-
             val parser = Parser(tokens)
             val statements = parser.parse()
             val printer = AstPrinter()
+
+            // parse even after a lexical error, so syntax errors are reported too
+            if (scanner.hadError || parser.hadError) {
+                kotlin.system.exitProcess(65)
+            }
 
             for (statement in statements) {
                 if (statement is Stmt.Expression) {
@@ -96,18 +119,25 @@ fun main(args: Array<String>) {
         }
 
         // --eval evaluates each expression and prints its result.
-        "--eval" -> {
-            if (scanner.hadError) {
-                kotlin.system.exitProcess(65)
-            }
+        // default runs the program and only outputs print statements
+        "default", "--eval" -> {
 
             val parser = Parser(tokens)
             val statements = parser.parse()
             val evaluator = Evaluator()
 
+            // report every lexical and syntax error first, and run nothing if there were any
+            if (scanner.hadError || parser.hadError) {
+                kotlin.system.exitProcess(65)
+            }
+
             for (statement in statements) {
                 try {
-                    evaluator.execute(statement)
+                    val result = evaluator.execute(statement)
+
+                    if (mode == "--eval" && statement is Stmt.Expression) {
+                        println(evaluator.stringify(result))
+                    }
                 } catch (error: EvaluationError) {
                     System.err.println(
                         "[line ${error.line}] RuntimeError: ${error.message}"

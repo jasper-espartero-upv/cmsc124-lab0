@@ -1,5 +1,6 @@
 {
   "ext": ".tds",
   "mode": "sidecar",
+  "flag": "--tokenize",
   "run_entrypoint": "./run"
 }

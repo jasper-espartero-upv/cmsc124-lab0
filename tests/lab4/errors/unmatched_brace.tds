@@ -1,0 +1,2 @@
+print 1
+} // expect error: Unexpected '}' without a matching '{'.

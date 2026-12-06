@@ -7,7 +7,7 @@
 
 ## Overview
 
-**TDscript** is a domain-specific programming language (DSL) designed to be as readable as possible even for non-programmers, as long as they are familiar with the basic concepts of tower defense games. The terminology used in the language is based on common tower defense elements such as towers, enemies, waves, upgrades, and abilities, allowing users to configure and implement tower-defense game behavior using familiar concepts. 
+**TDscript** is a domain-specific programming language (DSL) designed to be as readable as possible even for non-programmers, as long as they are familiar with the basic concepts of tower defense games. The terminology used in the language is based on common tower defense elements such as towers, enemies, waves, upgrades, and abilities, allowing users to configure and implement tower-defense game behavior using familiar concepts.
 
 ## Host language and build
 
@@ -18,57 +18,58 @@
 
 ## Running it
 
-| Command                   | What it does                                      |
-|---------------------------|---------------------------------------------------|
-| `./run <file>`            | [Executes a program. Available from Lab 4.]       |
-| `./run --tokenize <file>` | [Prints the token stream.]                        |
-| `./run --parse <file>`    | [Prints the parsed tree.]                         |
-| `./run --eval <file>`     | [Evaluates each expression and prints its value.] |
-| `./run`                   | [Starts the REPL.]                                |
+| Command                   | What it does |
+|---------------------------|--------------|
+| `./run <file>`            | Runs a program. Only `print` statements produce output. |
+| `./run --tokenize <file>` | Prints the token stream. |
+| `./run --parse <file>`    | Prints the parsed tree of each expression statement. |
+| `./run --eval <file>`     | Runs the program like `./run <file>`, and also prints the value of each expression statement. |
+| `./run`                   | Starts the REPL. A block can be typed over several lines; the `.` prompt means a block is still open. |
 
 ## Grammar
 
 The order of precedence is as shown, from loosest to tightest:
 
-program        -> declaration* EOF  
+program        -> NEWLINE* ( declaration NEWLINE* )* EOF
 
 declaration    -> varDecl  
-                | funDecl  
-                | entityDecl  
-                | statement  
+| funDecl  
+| entityDecl  
+| statement
 
 entityDecl     -> ( "tower" | "wave" | "enemy" | "upgrade"  
-                  | "ability" | "projectile" | "map" ) IDENTIFIER block  
+| "ability" | "projectile" | "map" ) IDENTIFIER block
 
-varDecl        -> "var" IDENTIFIER ( "=" expression )? NEWLINE  
+varDecl        -> "var" IDENTIFIER ( "=" expression )? statementEnd
 
 funDecl        -> "function" IDENTIFIER "(" parameters? ")" block  
-parameters     -> IDENTIFIER ( "," IDENTIFIER )*  
+parameters     -> IDENTIFIER ( "," IDENTIFIER )*
 
 statement     -> printStmt
-                | exprStmt
-                | ifStmt
-                | whileStmt
-                | forStmt
-                | returnStmt
-                | block
+| exprStmt
+| ifStmt
+| whileStmt
+| forStmt
+| returnStmt
+| block
 
-printStmt     -> "print" expression NEWLINE  
-exprStmt      -> expression NEWLINE  
+printStmt     -> "print" expression statementEnd  
+exprStmt      -> expression statementEnd  
 ifStmt         -> "if" "(" expression ")" statement ( "else" statement )?  
 whileStmt      -> "while" "(" expression ")" statement  
 forStmt        -> "for" "(" ( varDecl | exprStmt )? ","? expression? ","? expression? ")" statement  
 returnStmt     -> "return" expression?  
-block          -> "{" declaration* "}"  
+block          -> "{" NEWLINE* ( declaration NEWLINE* )* "}" statementEnd  
+statementEnd   -> NEWLINE | EOF | (before) "}"
 
 expression     -> assignment  
 assignment     -> IDENTIFIER "=" assignment | equality  
 equality       -> comparison ( ("!=" | "==") comparison )*  
 comparison     -> term ( (">" | ">=" | "<" | "<=") term )*  
 term           -> factor ( ("+" | "-") factor )*  
-factor         -> unary ( ("*" | "/") unary )* 
+factor         -> unary ( ("*" | "/") unary )*
 unary          -> ("!" | "-") unary | primary  
-primary        -> NUMBER | STRING | IDENTIFIER | "null" | "true" | "false" | "(" expression ")"  
+primary        -> NUMBER | STRING | IDENTIFIER | "null" | "true" | "false" | "(" expression ")"
 
 
 Exit codes: 0 for successful execution, 65 for lexical or syntax errors, and 70 for runtime errors.
@@ -160,9 +161,11 @@ Strings may span multiple lines. The scanner reports an error when a string reac
 
 ## Whitespace and termination
 
-- Spaces, carriage returns (\r), and tabs (\t) are ignored as whitespace. 
-- Newlines (\n) increment line numbers but do not produce tokens. Newlines are ignored as tokens but are tracked for error line numbers.
-- Statement terminator: Newline. Semicolons are not required to terminate statements.
+- Spaces, carriage returns (\r), and tabs (\t) are ignored as whitespace.
+- Newlines (\n) produce `NEWLINE` tokens and increment the line number. A newline inside a block comment or a string does not produce a token.
+- Statement terminator: a statement ends at a newline, at the end of the file, or right before the `}` that closes its block, so `{ print 1 }` is valid on one line. Semicolons are not used.
+- A line break always ends a statement, so an expression cannot continue onto the next line.
+- Blank lines and comment-only lines between statements are ignored.
 
 TDscript uses the `print` statement to evaluate an expression and display its result.
 
@@ -200,6 +203,12 @@ Token(type=IDENTIFIER, lexeme=hello, literal=null, line=1)
 - literal=null: The literal value associated with the token, if applicable. Non-literal tokens use `null`.
 
 - line=1: The 1-based line number in the source file where this token was encountered.
+
+A `NEWLINE` token prints its lexeme as `\n`, so every token stays on one line:
+
+```
+Token(type=NEWLINE, lexeme=\n, literal=null, line=1)
+```
 
 ## Evaluation Semantics
 
@@ -311,7 +320,21 @@ For example:
 [line 1] Error: Unexpected character: @
 ```
 
-The scanner exits with code `65` when at least one lexical error is encountered.
+Syntax errors name the token where the error was found:
+
+```text
+[line <line>] Error at '<lexeme>': <message>
+[line <line>] Error at end of line: <message>
+[line <line>] Error at end: <message>
+```
+
+Runtime errors are printed as:
+
+```text
+[line <line>] RuntimeError: <message>
+```
+
+The whole file is scanned and parsed before anything runs. Every lexical and syntax error is reported, and then the program exits with code `65` without running any statement. After a syntax error, the parser skips to the next line, or to the `}` that closes the current block, and continues. A runtime error stops the program with exit code `70`. In the REPL, errors are reported and the REPL keeps running.
 
 | Failure | Exit code |
 |---|---|
@@ -324,6 +347,7 @@ The scanner exits with code `65` when at least one lexical error is encountered.
 
 | Folder | Activity | Mode | Flag |
 |---|---|---|---|
+| tests/lab0 | Setup | sidecar | `--tokenize` |
 | tests/lab1 | Scanner | sidecar | `--tokenize` |
 | tests/lab2 | Parser | sidecar | `--parse` |
 | tests/lab3 | Evaluator | inline | `--eval` |
@@ -333,6 +357,7 @@ The scanner exits with code `65` when at least one lexical error is encountered.
 - Lab 1 tests verify tokenization and lexical behavior.
 - Lab 2 tests verify parsing and operator precedence.
 - Lab 3 tests verify expression evaluation and runtime behavior.
+- Lab 4 tests verify statements, blocks, scope, shadowing, and error recovery.
 
 Run the implemented lab tests locally with:
 
@@ -343,6 +368,7 @@ python3 run_tests.py tests/lab0
 python3 run_tests.py tests/lab1
 python3 run_tests.py tests/lab2
 python3 run_tests.py tests/lab3
+python3 run_tests.py tests/lab4
 ```
 
 ## Design rationale
@@ -353,10 +379,10 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 
 ## Known limitations
 
-- Full statement execution and program evaluation are not yet implemented.
-- Variable declarations, control flow, functions, and tower-defense entities are planned for later labs.
-- The current evaluator supports expression evaluation and assignment.
-- Statement termination and full program execution are planned for Lab 4.
+- Only variable declarations, `print`, expression statements, and blocks are implemented. Control flow (`if`, `while`, `for`), functions, `return`, and tower-defense entities are in the grammar but planned for later labs.
+- `--parse` prints only expression statements; other statements are parsed but not printed.
+- A lexical error can cause an extra syntax error on the same line, because the parser never sees the invalid character.
+- In the REPL, line numbers in error messages restart at 1 for each input.
 - Block comments cannot be nested.
 
 ## Changelog
@@ -365,5 +391,5 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 | -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Lab 1    | Defined TDscript's lexical structure, including keywords, operators, literals, identifiers, comments, whitespace handling, and token output behavior. Updated lab0 test expected token output files (`*.expected`) to match the exact string format emitted by the Scanner. |
 | Lab 2 | Implemented expression parsing, operator precedence, associativity, grouping, variables, and assignment expressions. |
-| Lab 3 | Implemented AST expression evaluation, runtime values, strict boolean evaluation, string concatenation, comparisons, equality, runtime errors, `--eval`, and the interactive REPL. 
-| Lab 4 | Decided variable scope and binding rules, including block scope, runtime binding, mutable variables, redeclaration behavior, uninitialized variables, undefined-name errors, and the environment operations. |
+| Lab 3 | Implemented AST expression evaluation, runtime values, strict boolean evaluation, string concatenation, comparisons, equality, runtime errors, `--eval`, and the interactive REPL. |
+| Lab 4 | Decided variable scope and binding rules, including block scope, runtime binding, mutable variables, redeclaration behavior, uninitialized variables, undefined-name errors, and the environment operations. Added `print`, expression statements, and `{ }` blocks with nested scope. Newlines now produce `NEWLINE` tokens and end statements (lab0 and lab1 now use `--tokenize`, and lab1's expected output includes `NEWLINE` tokens). `./run <file>` runs a program, while `--eval` also prints expression values. All lexical and syntax errors are reported before exiting with `65`. The REPL accepts multi-line blocks. |
