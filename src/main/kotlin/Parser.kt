@@ -158,10 +158,7 @@ class Parser(private val tokens: List<Token>) {
     private fun term(): Expr {
         var expr = factor()
 
-        while (check(TokenType.MINUS) || check(TokenType.PLUS)) {
-            if (peek().line != previous().line) break
-
-            advance()
+        while (match(TokenType.MINUS, TokenType.PLUS)) {
             val operator = previous()
             val right = factor()
             expr = Expr.Binary(expr, operator, right)
