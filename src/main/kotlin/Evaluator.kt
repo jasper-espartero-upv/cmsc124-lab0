@@ -59,6 +59,7 @@ class Evaluator {
         }
     }
 
+
     fun executeBlock(statements: List<Stmt>, scope: Environment) {
         val previous = environment
 

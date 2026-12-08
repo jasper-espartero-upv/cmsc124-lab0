@@ -73,6 +73,7 @@ class Parser(private val tokens: List<Token>) {
     private fun block(): List<Stmt> {
         val statements = mutableListOf<Stmt>()
 
+
         skipBlankLines()
 
         // the isAtEnd() check stops an unclosed "{" from looping forever
@@ -283,6 +284,7 @@ class Parser(private val tokens: List<Token>) {
 
             // a newline ends the broken statement, continue on the next line
             if (advance().type == TokenType.NEWLINE) return
+
         }
     }
 }

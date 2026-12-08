@@ -1,0 +1,9 @@
+var gold = 100
+{
+  {
+    gold = gold - 30
+    print gold
+  }
+  print gold
+}
+print gold
