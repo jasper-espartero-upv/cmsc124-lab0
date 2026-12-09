@@ -1,0 +1,10 @@
+function bareReturn() {
+    return
+}
+
+function noReturn() {
+    print "Function finished"
+}
+
+print bareReturn()
+print noReturn()
