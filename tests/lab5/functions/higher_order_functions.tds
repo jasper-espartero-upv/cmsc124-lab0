@@ -1,0 +1,20 @@
+function addOne(n) {
+    return n + 1
+}
+
+function apply(func, value) {
+    return func(value)
+}
+
+function makeAdder(amount) {
+    function add(n) {
+        return n + amount
+    }
+
+    return add
+}
+
+var addFive = makeAdder(5)
+
+print apply(addOne, 10)
+print addFive(10)
