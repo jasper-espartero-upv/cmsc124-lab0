@@ -1,0 +1,12 @@
+var name = "Hello"
+
+function greet() {
+    print name
+}
+
+function rude() {
+    var name = "Goodbye"
+    greet()
+}
+
+rude()
