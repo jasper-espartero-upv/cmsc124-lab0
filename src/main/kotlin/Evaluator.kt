@@ -71,8 +71,15 @@ class Evaluator {
             is Stmt.Function ->
                 TODO("Person A: define a UserFunction")
 
-            is Stmt.If ->
-                TODO("Person B: run only the chosen branch")
+            // runs only the chosen branch
+            is Stmt.If -> {
+                if (evaluateCondition(stmt.keyword, stmt.condition)) {
+                    execute(stmt.thenBranch)
+                } else {
+                    stmt.elseBranch?.let { execute(it) }
+                }
+                null
+            }
 
             is Stmt.While ->
                 TODO("Person B: loop while the condition is true")
@@ -206,6 +213,17 @@ class Evaluator {
         if (expr.operator.type == TokenType.AND && !left) return false
 
         return requireBoolean(expr.operator, evaluate(expr.right))
+    }
+
+    // Conditions of "if" and "while" must be booleans (strict boolean rule from Lab 3).
+    private fun evaluateCondition(keyword: Token, condition: Expr): Boolean {
+        val value = evaluate(condition)
+
+        if (value !is Boolean) {
+            runtimeError(keyword, "Condition must be a boolean.")
+        }
+
+        return value
     }
 
     // Ensures both operands are numbers before performing arithmetic.

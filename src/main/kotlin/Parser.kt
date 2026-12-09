@@ -61,6 +61,29 @@ class Parser(private val tokens: List<Token>) {
         return expressionStatement()
     }
 
+    // ifStatement -> "if" "(" expression ")" NEWLINE* statement ( NEWLINE* "else" NEWLINE* statement )? ;
+    // the else binds to the nearest if, because the innermost ifStatement() call looks for it first
+    private fun ifStatement(): Stmt {
+        val keyword = previous()
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.")
+        val condition = expression()
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition.")
+
+        skipBlankLines()
+        val thenBranch = statement()
+
+        // else can be on the same line as the then branch or on a later line
+        skipBlankLines()
+        val elseBranch = if (match(TokenType.ELSE)) {
+            skipBlankLines()
+            statement()
+        } else {
+            null
+        }
+
+        return Stmt.If(keyword, condition, thenBranch, elseBranch)
+    }
+
     // blockStatement -> block NEWLINE ;
     private fun blockStatement(): Stmt {
         val statements = block()
@@ -242,7 +265,8 @@ class Parser(private val tokens: List<Token>) {
         throw error(peek(), "Expect expression.")
     }
 
-    // statements end at newline, eof, or right before the '}' that closes its block
+    // statements end at newline, eof, right before the '}' that closes its block,
+    // or right before an 'else' (so "if (x) print 1 else print 2" works on one line)
     private fun endOfStatement(message: String) {
         if (match(TokenType.NEWLINE)) return
         if (isAtEnd()) return

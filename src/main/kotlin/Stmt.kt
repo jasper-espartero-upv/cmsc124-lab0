@@ -22,6 +22,8 @@ sealed class Stmt {
 
     data class If(
 
+        val keyword: Token,
+
         val condition: Expr,
 
         val thenBranch: Stmt,
@@ -30,7 +32,7 @@ sealed class Stmt {
 
     ) : Stmt()
 
-    data class While(val condition: Expr, val body: Stmt) : Stmt()
+    data class While(val keyword: Token, val condition: Expr, val body: Stmt) : Stmt()
 
     data class Return(val keyword: Token, val value: Expr?) : Stmt()
 }

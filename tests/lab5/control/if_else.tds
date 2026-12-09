@@ -1,0 +1,15 @@
+var hp = 10
+if (hp > 0) print "alive" // expect: alive
+if (hp > 100) print "full"
+if (hp > 100) {
+  print "full"
+} else {
+  print "not full" // expect: not full
+}
+if (hp > 100) print "a" else print "b" // expect: b
+if (hp == 10)
+  print "body on the next line" // expect: body on the next line
+if (false)
+  print "no"
+else
+  print "else on the next line" // expect: else on the next line
