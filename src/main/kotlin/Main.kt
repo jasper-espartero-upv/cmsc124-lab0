@@ -9,13 +9,8 @@ fun main(args: Array<String>) {
         while (true) {
             // "." means a block is still open
             print(if (pending.isEmpty()) "> " else ". ")
-
             val line = readLine() ?: break
-
-            if (pending.isEmpty() && line.isBlank()) {
-                continue
-            }
-
+            if (pending.isEmpty() && line.isBlank()) { continue }
             pending.append(line).append('\n')
 
             val scanner = Scanner(pending.toString())

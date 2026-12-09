@@ -1,0 +1,13 @@
+var j = 0
+for (, j < 2, j = j + 1) print j // expect: 0
+                                 // expect: 1
+var total = 0
+for (var k = 0, k < 3, ) {
+  total = total + k
+  k = k + 1
+}
+print total // expect: 3
+var m = 0
+for (m = 10, m < 12, m = m + 1) print m // expect: 10
+                                        // expect: 11
+print m // expect: 12

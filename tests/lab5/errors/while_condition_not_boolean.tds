@@ -1,0 +1,1 @@
+while (null) print "x" // expect runtime error: Condition must be a boolean.

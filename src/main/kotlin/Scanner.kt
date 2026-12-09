@@ -5,7 +5,7 @@ class Scanner(private val source: String) {
     private var current = 0
     private var line = 1
     var hadError = false
-    private set
+        private set
 
     fun scanTokens(): List<Token> {
         while (!isAtEnd()) {
@@ -140,6 +140,8 @@ class Scanner(private val source: String) {
             "for" -> addToken(TokenType.FOR)
             "function" -> addToken(TokenType.FUNCTION)
             "return" -> addToken(TokenType.RETURN)
+            "and" -> addToken(TokenType.AND)
+            "or" -> addToken(TokenType.OR)
             "true" -> addToken(TokenType.TRUE)
             "false" -> addToken(TokenType.FALSE)
             "null" -> addToken(TokenType.NULL)

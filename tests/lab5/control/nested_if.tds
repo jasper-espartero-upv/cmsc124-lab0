@@ -1,0 +1,16 @@
+var a = true
+var b = false
+if (a) {
+  if (b) {
+    print "both"
+  } else {
+    print "only a" // expect: only a
+  }
+}
+if (true)
+  if (false) print "x"
+  else print "inner else" // expect: inner else
+if (false)
+  if (true) print "x"
+  else print "y"
+print "done" // expect: done

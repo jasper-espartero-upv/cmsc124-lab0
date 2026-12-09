@@ -1,7 +1,15 @@
 class Evaluator {
 
+    // the outermost scope. native functions are defined here before user code runs,
+    // and it stays the same while "environment" changes inside blocks and calls
+    val globals = Environment()
+
     // Stores variable names and their current values.
-   private var environment = Environment()
+    private var environment = globals
+
+    init {
+        defineNatives(globals)
+    }
 
     fun evaluate(expr: Expr): Any? {
         return when (expr) {
@@ -20,6 +28,10 @@ class Evaluator {
             is Expr.Binary ->
                 evaluateBinary(expr)
 
+            // "and" / "or": only evaluates the right side when it's needed
+            is Expr.Logical ->
+                evaluateLogical(expr)
+
             // Retrieve the value of an existing variable.
             is Expr.Variable ->
                 environment.get(expr.name)
@@ -29,6 +41,10 @@ class Evaluator {
                 val value = evaluate(expr.value)
                 environment.assign(expr.name, value)
             }
+
+            // a call: callee must be a Callable, argument count must match its arity
+            is Expr.Call ->
+                evaluateCall(expr)
         }
     }
 
@@ -54,6 +70,32 @@ class Evaluator {
                 executeBlock(stmt.statements, Environment(environment))
                 null
             }
+
+            // declares a function: binds its name to a function object holding the current environment
+            is Stmt.Function ->
+                TODO("Person A: define a UserFunction")
+
+            // runs only the chosen branch
+            is Stmt.If -> {
+                if (evaluateCondition(stmt.keyword, stmt.condition)) {
+                    execute(stmt.thenBranch)
+                } else {
+                    stmt.elseBranch?.let { execute(it) }
+                }
+                null
+            }
+
+            // checks the condition before every iteration, so the body can run zero times
+            is Stmt.While -> {
+                while (evaluateCondition(stmt.keyword, stmt.condition)) {
+                    execute(stmt.body)
+                }
+                null
+            }
+
+            // throws a signal that only the function call catches
+            is Stmt.Return ->
+                TODO("Person A: throw ReturnSignal")
 
             // no else branch, Stmt is sealed, so the compiler rejects this
         }
@@ -171,6 +213,48 @@ class Evaluator {
         }
     }
 
+    // Unlike binary operators, the right side is only evaluated when the left
+    // side doesn't decide the result: "false and x" and "true or x" skip x.
+    private fun evaluateLogical(expr: Expr.Logical): Boolean {
+        val left = requireBoolean(expr.operator, evaluate(expr.left))
+
+        if (expr.operator.type == TokenType.OR && left) return true
+        if (expr.operator.type == TokenType.AND && !left) return false
+
+        return requireBoolean(expr.operator, evaluate(expr.right))
+    }
+
+    // Conditions of "if" and "while" must be booleans (strict boolean rule from Lab 3).
+    private fun evaluateCondition(keyword: Token, condition: Expr): Boolean {
+        val value = evaluate(condition)
+
+        if (value !is Boolean) {
+            runtimeError(keyword, "Condition must be a boolean.")
+        }
+
+        return value
+    }
+
+    // Evaluates the callee, then the arguments left to right, then checks once,
+    // for user and native functions alike, that the callee can be called with that many arguments.
+    private fun evaluateCall(expr: Expr.Call): Any? {
+        val callee = evaluate(expr.callee)
+        val arguments = expr.arguments.map { evaluate(it) }
+
+        if (callee !is Callable) {
+            runtimeError(expr.paren, "Can only call functions.")
+        }
+
+        if (arguments.size != callee.arity()) {
+            runtimeError(
+                expr.paren,
+                "Expected ${callee.arity()} arguments but got ${arguments.size}."
+            )
+        }
+
+        return callee.call(this, arguments)
+    }
+
     // Ensures both operands are numbers before performing arithmetic.
     private fun requireNumbers(
         operator: Token,
@@ -182,6 +266,15 @@ class Evaluator {
         }
 
         return Pair(left, right)
+    }
+
+    // Ensures an operand of "and" / "or" is a boolean.
+    private fun requireBoolean(operator: Token, value: Any?): Boolean {
+        if (value !is Boolean) {
+            runtimeError(operator, "Operands must be booleans.")
+        }
+
+        return value
     }
 
     // Values of different types are unequal; two null values are equal.

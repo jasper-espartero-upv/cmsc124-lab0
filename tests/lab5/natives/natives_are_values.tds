@@ -1,0 +1,3 @@
+print clock // expect: <native function clock>
+var check = type
+print check("wave") // expect: string

@@ -28,49 +28,60 @@
 
 ## Grammar
 
-The order of precedence is as shown, from loosest to tightest:
+The grammar goes from a whole program down to the tightest-binding expressions. Within expressions, precedence goes from loosest (`assignment`) to tightest (`primary`).
 
+```text
 program        -> NEWLINE* ( declaration NEWLINE* )* EOF
 
-declaration    -> varDecl  
-| funDecl  
-| entityDecl  
-| statement
+declaration    -> funDecl
+                | varDecl
+                | statement
 
-entityDecl     -> ( "tower" | "wave" | "enemy" | "upgrade"  
-| "ability" | "projectile" | "map" ) IDENTIFIER block
-
+funDecl        -> "function" IDENTIFIER "(" parameters? ")" block
+parameters     -> IDENTIFIER ( "," IDENTIFIER )*
 varDecl        -> "var" IDENTIFIER ( "=" expression )? statementEnd
 
-funDecl        -> "function" IDENTIFIER "(" parameters? ")" block  
-parameters     -> IDENTIFIER ( "," IDENTIFIER )*
+statement      -> printStmt
+                | ifStmt
+                | whileStmt
+                | forStmt
+                | returnStmt
+                | block
+                | exprStmt
 
-statement     -> printStmt
-| exprStmt
-| ifStmt
-| whileStmt
-| forStmt
-| returnStmt
-| block
+printStmt      -> "print" expression statementEnd
+ifStmt         -> "if" "(" expression ")" NEWLINE* statement
+                  ( NEWLINE* "else" NEWLINE* statement )?
+whileStmt      -> "while" "(" expression ")" NEWLINE* statement
+forStmt        -> "for" "(" forInit? "," expression? "," expression? ")"
+                  NEWLINE* statement
+forInit        -> "var" IDENTIFIER ( "=" expression )?
+                | expression
+returnStmt     -> "return" expression? statementEnd
+block          -> "{" NEWLINE* ( declaration NEWLINE* )* "}" statementEnd
+exprStmt       -> expression statementEnd
+statementEnd   -> NEWLINE | EOF | (before) "}" | (before) "else"
 
-printStmt     -> "print" expression statementEnd  
-exprStmt      -> expression statementEnd  
-ifStmt         -> "if" "(" expression ")" statement ( "else" statement )?  
-whileStmt      -> "while" "(" expression ")" statement  
-forStmt        -> "for" "(" ( varDecl | exprStmt )? ","? expression? ","? expression? ")" statement  
-returnStmt     -> "return" expression?  
-block          -> "{" NEWLINE* ( declaration NEWLINE* )* "}" statementEnd  
-statementEnd   -> NEWLINE | EOF | (before) "}"
+expression     -> assignment
+assignment     -> IDENTIFIER "=" assignment | logicOr
+logicOr        -> logicAnd ( "or" logicAnd )*
+logicAnd       -> equality ( "and" equality )*
+equality       -> comparison ( ( "!=" | "==" ) comparison )*
+comparison     -> term ( ( ">" | ">=" | "<" | "<=" ) term )*
+term           -> factor ( ( "+" | "-" ) factor )*
+factor         -> unary ( ( "*" | "/" ) unary )*
+unary          -> ( "!" | "-" ) unary | call
+call           -> primary ( "(" arguments? ")" )*
+arguments      -> expression ( "," expression )*
+primary        -> NUMBER | STRING | IDENTIFIER | "null" | "true" | "false"
+                | "(" expression ")"
+```
 
-expression     -> assignment  
-assignment     -> IDENTIFIER "=" assignment | equality  
-equality       -> comparison ( ("!=" | "==") comparison )*  
-comparison     -> term ( (">" | ">=" | "<" | "<=") term )*  
-term           -> factor ( ("+" | "-") factor )*  
-factor         -> unary ( ("*" | "/") unary )*
-unary          -> ("!" | "-") unary | primary  
-primary        -> NUMBER | STRING | IDENTIFIER | "null" | "true" | "false" | "(" expression ")"
+Declarations (`var` and `function`) are allowed at the top level of a program and directly inside a block. They cannot be the body of `if`, `while`, or `for`; put the declaration inside a block instead.
 
+`for` has no evaluator rule of its own: the parser rewrites it into a `while` loop (see *Control Flow*).
+
+The tower-defense keywords (`tower`, `wave`, `enemy`, `upgrade`, `ability`, `projectile`, `map`) are reserved but have no grammar rule yet.
 
 Exit codes: 0 for successful execution, 65 for lexical or syntax errors, and 70 for runtime errors.
 
@@ -84,6 +95,12 @@ Example:
 (+ 1.0 (* 2.0 3.0))
 ```
 
+Logical operators print like binary operators, and calls print as `call` followed by the callee and the arguments:
+
+```text
+(or (and true false) (call isReady wave))
+```
+
 ## File extension
 
 `.tds`
@@ -95,12 +112,14 @@ Example:
 | Keyword      | Purpose                                                                  |
 |--------------|--------------------------------------------------------------------------|
 | `var`        | Declares a variable.                                                     |
-| `if`         | Executes a block when a condition is true.                               |
-| `else`       | Executes a block when the preceding `if` condition is false.             |
-| `while`      | Repeatedly executes a block while a condition is true.                   |
-| `for`        | Repeatedly executes a block according to a loop condition or iteration.  |
-| `function`   | Declares a user-defined function.                                        |
-| `return`     | Ends the execution of a function and optionally provides a return value. |
+| `if`         | Runs a statement only when a condition is `true`.                        |
+| `else`       | Runs a statement when the preceding `if` condition is `false`.           |
+| `while`      | Repeats a statement while a condition is `true`.                         |
+| `for`        | Repeats a statement with an initializer, a condition, and an increment.  |
+| `function`   | Declares a named function.                                               |
+| `return`     | Ends a function call and gives its result; a bare `return` gives `null`. |
+| `and`        | Logical AND; evaluates its right side only when the left side is `true`. |
+| `or`         | Logical OR; evaluates its right side only when the left side is `false`. |
 | `true`       | Represents the boolean value `true`.                                     |
 | `false`      | Represents the boolean value `false`.                                    |
 | `null`       | Represents the null value.                                               |
@@ -117,18 +136,21 @@ Example:
 | Operator | Category | Operands | Associativity | Precedence |
 |---|---|---|---|---|
 | `=` | assignment | binary | right | 1 |
-| `==` | comparison | binary | left | 2 |
-| `!=` | comparison | binary | left | 2 |
-| `<` | comparison | binary | left | 3 |
-| `>` | comparison | binary | left | 3 |
-| `<=` | comparison | binary | left | 3 |
-| `>=` | comparison | binary | left | 3 |
-| `+` | arithmetic / concatenation | binary | left | 4 |
-| `-` | arithmetic | binary | left | 4 |
-| `*` | arithmetic | binary | left | 5 |
-| `/` | arithmetic | binary | left | 5 |
-| `!` | logical | unary | right | 6 |
-| `-` | arithmetic | unary | right | 6 |
+| `or` | logical | binary | left | 2 |
+| `and` | logical | binary | left | 3 |
+| `==` | comparison | binary | left | 4 |
+| `!=` | comparison | binary | left | 4 |
+| `<` | comparison | binary | left | 5 |
+| `>` | comparison | binary | left | 5 |
+| `<=` | comparison | binary | left | 5 |
+| `>=` | comparison | binary | left | 5 |
+| `+` | arithmetic / concatenation | binary | left | 6 |
+| `-` | arithmetic | binary | left | 6 |
+| `*` | arithmetic | binary | left | 7 |
+| `/` | arithmetic | binary | left | 7 |
+| `!` | logical | unary | right | 8 |
+| `-` | arithmetic | unary | right | 8 |
+| `( )` | call | postfix | left | 9 |
 
 ### Literals
 
@@ -163,9 +185,11 @@ Strings may span multiple lines. The scanner reports an error when a string reac
 
 - Spaces, carriage returns (\r), and tabs (\t) are ignored as whitespace.
 - Newlines (\n) produce `NEWLINE` tokens and increment the line number. A newline inside a block comment or a string does not produce a token.
-- Statement terminator: a statement ends at a newline, at the end of the file, or right before the `}` that closes its block, so `{ print 1 }` is valid on one line. Semicolons are not used.
+- Statement terminator: a statement ends at a newline, at the end of the file, right before the `}` that closes its block, or right before `else`, so `{ print 1 }` and `} else {` are valid on one line. Semicolons are not used.
 - A line break always ends a statement, so an expression cannot continue onto the next line.
 - Blank lines and comment-only lines between statements are ignored.
+- The body of `if`, `else`, `while`, and `for` may start on the same line or on the next line.
+- `else` may come right after the `if` branch on the same line, or at the start of the next line.
 
 TDscript uses the `print` statement to evaluate an expression and display its result.
 
@@ -214,7 +238,7 @@ Token(type=NEWLINE, lexeme=\n, literal=null, line=1)
 
 ### Runtime Values
 
-TDscript represents runtime values using Kotlin's `Any?` type. Numbers are represented as `Double`, strings as `String`, booleans as `Boolean`, and the null value as `null`.
+TDscript represents runtime values using Kotlin's `Any?` type. Numbers are represented as `Double`, strings as `String`, booleans as `Boolean`, and the null value as `null`. Functions are values too: user-defined and native functions both implement the `Callable` interface, so they can be stored in variables, passed as arguments, and returned from calls.
 
 The evaluator checks operand types at runtime to ensure that operations follow TDscript's evaluation rules. Operations involving unsupported operand types produce runtime errors.
 
@@ -224,6 +248,7 @@ The evaluator checks operand types at runtime to ensure that operations follow T
 - **Strings:** Printed without quotation marks.
 - **Booleans:** Printed as `true` or `false`.
 - **Null:** Printed as `null`.
+- **Functions:** Printed as `<function name>`; native functions as `<native function name>`.
 
 These formatting rules apply consistently to evaluated values and string conversion.
 
@@ -232,6 +257,54 @@ These formatting rules apply consistently to evaluated values and string convers
 TDscript uses strict boolean evaluation. Conditions in `if`, `while`, and other conditional contexts must evaluate to a boolean. Values of other types produce a runtime error.
 
 The `!` operator also accepts boolean operands only. Applying logical negation to a non-boolean value produces a runtime error.
+
+A condition that is not a boolean fails with the runtime error `Condition must be a boolean.`
+
+### Logical Operators
+
+`and` and `or` follow the same strict boolean rule: their operands must be booleans, and the result is always `true` or `false`.
+
+They short-circuit. The right side is evaluated only when the left side does not already decide the result:
+
+- `false and X` is `false`, and `X` is never evaluated.
+- `true or X` is `true`, and `X` is never evaluated.
+
+When the right side is evaluated, it must also be a boolean. A non-boolean operand fails with the runtime error `Operands must be booleans.`
+
+```text
+print false and (1 / 0)   // false: the division never runs
+print true or (1 / 0)     // true: the division never runs
+```
+
+### Control Flow
+
+**`if` / `else`.** The condition is evaluated, then only the chosen branch runs. `else` is optional; without it, nothing runs when the condition is `false`. `else if` needs no extra grammar: it is an `else` whose statement is another `if`. A dangling `else` belongs to the nearest unmatched `if`.
+
+**`while`.** The condition is checked before every iteration, so the body runs zero times if the condition starts out `false`.
+
+**`for`.** `for (initializer, condition, increment) body` has three optional clauses separated by two required commas. The parser rewrites it into a block containing a `while` loop:
+
+```text
+for (var i = 0, i < 3, i = i + 1) {
+  print i
+}
+```
+
+becomes:
+
+```text
+{
+  var i = 0
+  while (i < 3) {
+    {
+      print i
+    }
+    i = i + 1
+  }
+}
+```
+
+A missing condition means `true`, so `for (,,)` loops forever. The outer block keeps the loop variable from leaking: `i` is not visible after the loop. All iterations share that single binding of `i`.
 
 ### Addition and String Concatenation
 
@@ -249,7 +322,7 @@ The `!=` operator returns the inverse of `==`.
 
 ### Evaluation Order
 
-Binary expressions evaluate their left operand before their right operand. The operator is applied after both operands have been evaluated.
+Binary expressions evaluate their left operand before their right operand. The operator is applied after both operands have been evaluated. The exceptions are `and` and `or`, which may skip their right operand (see *Logical Operators*). Call arguments are evaluated from left to right.
 
 ### Invalid Operations and Runtime Errors
 
@@ -302,6 +375,67 @@ The lookup stops as soon as it finds the variable. If the variable is not found 
 
 If an Inner scope declares another variable named `x`, that declaration creates or updates the binding in the Inner scope. References to `x` inside that scope resolve to the Inner binding, hiding the Outer binding. The Outer binding remains unchanged and becomes accessible again after leaving the Inner scope.
 
+### Functions
+
+**Declaring.** `function name(parameters) { body }` creates a function object that holds the parameter names, the body, and the environment where the declaration appeared (its *closure*). The declaration then binds `name` to that object in the current scope, like a `var`. A function's name is just a variable, so functions are first-class values.
+
+**Calling.** A call `callee(arguments)` runs these steps:
+
+1. Evaluate the callee, then the arguments from left to right, in the caller's environment.
+2. Check that the callee is callable and that the number of arguments matches its arity.
+3. Create a **new environment for this call whose parent is the function's closure**, not the caller's environment. This is what makes TDscript lexically scoped.
+4. Define each parameter in that environment, bound to its argument.
+5. Run the body in that environment.
+
+Every call gets a fresh environment, so local variables do not carry over between calls, and recursion gets its own parameters at every level.
+
+**Results.** `return expression` ends the call and gives the value. A bare `return`, or reaching the end of the body, gives `null`. A `return` outside a function is a syntax error: `Can't return from top-level code.` Internally, `return` throws a signal that only the function call catches, so it works from inside nested `if`, `while`, and blocks.
+
+**Lexical scope.** A name in a function body means what it meant where the function was written:
+
+```text
+var greeting = "Hello"
+function greet() {
+  print greeting
+}
+function rude() {
+  var greeting = "Go away"
+  greet()
+}
+rude()    // prints Hello: greet's parent is the global scope, not rude's
+```
+
+**Closures.** A function object keeps its closure alive, so a function can still use the variables of a call that has already returned. Each call of a factory creates a new environment, so two functions it returns have independent state:
+
+```text
+function makeCounter() {
+  var count = 0
+  function increment() {
+    count = count + 1
+    return count
+  }
+  return increment
+}
+var counter = makeCounter()
+print counter()   // 1
+print counter()   // 2
+var other = makeCounter()
+print other()     // 1: other has its own count
+```
+
+**Recursion.** A function's name is bound in the scope where it is declared, which is also its closure, so the body can call the function itself. Functions declared in the same scope can call each other (mutual recursion), as long as both are declared before the first call.
+
+### Native Functions
+
+Native functions are written in Kotlin and defined in the global scope before any user code runs. They are checked for arity exactly like user functions.
+
+| Name | Arity | Returns | Description |
+|---|---|---|---|
+| `clock()` | 0 | number | Seconds since the Unix epoch, as a decimal number. |
+| `type(value)` | 1 | string | One of `"number"`, `"string"`, `"boolean"`, `"null"`, or `"function"`. |
+
+Output still uses the `print` statement; no native function prints.
+
 ### Division by Zero
 
 Division by zero produces a runtime error.
@@ -342,6 +476,17 @@ The whole file is scanned and parsed before anything runs. Every lexical and syn
 | [syntax error] | 65 |
 | [runtime error] | 70 |
 
+Messages added in Lab 5:
+
+| Message | Kind | Exit code |
+|---|---|---|
+| `Can't return from top-level code.` | syntax | 65 |
+| `Condition must be a boolean.` | runtime | 70 |
+| `Operands must be booleans.` | runtime | 70 |
+| `Can only call functions.` | runtime | 70 |
+| `Expected <n> arguments but got <m>.` | runtime | 70 |
+| `Stack overflow.` | runtime | 70 |
+
 ## Testing conventions
 
 
@@ -358,6 +503,7 @@ The whole file is scanned and parsed before anything runs. Every lexical and syn
 - Lab 2 tests verify parsing and operator precedence.
 - Lab 3 tests verify expression evaluation and runtime behavior.
 - Lab 4 tests verify statements, blocks, scope, shadowing, and error recovery.
+- Lab 5 tests verify control flow, logical operators, functions, closures, native functions, and call errors.
 
 Run the implemented lab tests locally with:
 
@@ -369,21 +515,26 @@ python3 run_tests.py tests/lab1
 python3 run_tests.py tests/lab2
 python3 run_tests.py tests/lab3
 python3 run_tests.py tests/lab4
+python3 run_tests.py tests/lab5
 ```
 
 ## Design rationale
 
-TDscript uses tower defense terminology as part of its language vocabulary so that its syntax can reflect concepts familiar to its intended users. Keywords such as `tower`, `wave`, `enemy`, `upgrade`, `ability`, `projectile`, and `map` are reserved for this purpose.
+TDscript uses tower defense terminology as part of its language vocabulary so that its syntax can reflect concepts familiar to its intended users. Keywords such as `tower`, `wave`, `enemy`, `upgrade`, `ability`, `projectile`, and `map` are reserved for this purpose. For the same reason, the logical operators are the words `and` and `or` instead of symbols.
 
 The scanner follows a conventional tokenization approach where whitespace is ignored, comments are skipped, and identifiers are checked against the language's reserved keywords.
 
 ## Known limitations
 
-- Only variable declarations, `print`, expression statements, and blocks are implemented. Control flow (`if`, `while`, `for`), functions, `return`, and tower-defense entities are in the grammar but planned for later labs.
+- Tower-defense entity declarations (`tower`, `wave`, `enemy`, ...) are reserved keywords but are not parsed yet.
+- Functions can only be declared by name; anonymous function expressions are not supported.
+- A `for` loop variable is shared by all iterations, so a function created inside a loop body sees the variable's final value.
+- Very deep recursion stops with a `Stack overflow.` runtime error. The depth limit depends on the JVM's stack size.
 - `--parse` prints only expression statements; other statements are parsed but not printed.
 - A lexical error can cause an extra syntax error on the same line, because the parser never sees the invalid character.
 - In the REPL, line numbers in error messages restart at 1 for each input.
 - Block comments cannot be nested.
+- - In the REPL, `else` must be on the same line as the `}` that closes the `if` branch (`} else {`). The REPL runs the `if` as soon as its braces are balanced, so an `else` on the next line arrives too late. In files, both styles work.
 
 ## Changelog
 
@@ -393,3 +544,4 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 | Lab 2 | Implemented expression parsing, operator precedence, associativity, grouping, variables, and assignment expressions. |
 | Lab 3 | Implemented AST expression evaluation, runtime values, strict boolean evaluation, string concatenation, comparisons, equality, runtime errors, `--eval`, and the interactive REPL. |
 | Lab 4 | Decided variable scope and binding rules, including block scope, runtime binding, mutable variables, redeclaration behavior, uninitialized variables, undefined-name errors, and the environment operations. Added `print`, expression statements, and `{ }` blocks with nested scope. Newlines now produce `NEWLINE` tokens and end statements. Lab 1 continues to use `--tokenize`, and its expected output includes `NEWLINE` tokens. Lab 0 now runs a TDscript program using the default interpreter mode. `./run <file>` runs a program, while `--eval` also prints expression values. All lexical and syntax errors are reported before exiting with `65`. The REPL accepts multi-line blocks. |
+| Lab 5 | Added `if`/`else`, `while`, and `for` (rewritten into `while` by the parser), and the short-circuiting `and`/`or` operators with strict boolean results. Added named functions as first-class values, with lexical closures, a fresh environment per call, `return`, recursion, and arity checking shared by user and native functions. Added the native functions `clock()` and `type(value)`. |

@@ -40,6 +40,13 @@ class Parser(private val tokens: List<Token>) {
 
     // varDeclaration -> "var" IDENTIFIER ( "=" expression )? NEWLINE ;
     private fun varDeclaration(): Stmt {
+        val binding = varBinding()
+        endOfStatement("Expect newline after variable declaration.")
+        return binding
+    }
+
+    // the part of a var declaration before its end, shared with the for initializer
+    private fun varBinding(): Stmt.Var {
         val name = consume(TokenType.IDENTIFIER, "Expect variable name.")
 
         val initializer = if (match(TokenType.EQUAL)) {
@@ -48,17 +55,93 @@ class Parser(private val tokens: List<Token>) {
             null
         }
 
-        endOfStatement("Expect newline after variable declaration.")
-
         return Stmt.Var(name, initializer)
     }
 
-    // statement -> printStatement | blockStatement | expressionStatement ;
+    // statement -> printStatement | whileStatement | ifStatement | blockStatement | forStatement | expressionStatement ;
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
+        if (match(TokenType.WHILE)) return whileStatement()
+        if (match(TokenType.IF)) return ifStatement()
         if (match(TokenType.LEFT_BRACE)) return blockStatement()
+        if (match(TokenType.FOR)) return forStatement()
 
         return expressionStatement()
+    }
+
+    // ifStatement -> "if" "(" expression ")" NEWLINE* statement ( NEWLINE* "else" NEWLINE* statement )? ;
+    // the else binds to the nearest if, because the innermost ifStatement() call looks for it first
+    private fun ifStatement(): Stmt {
+        val keyword = previous()
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'if'.")
+        val condition = expression()
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after if condition.")
+
+        skipBlankLines()
+        val thenBranch = statement()
+
+        // else can be on the same line as the then branch or on a later line
+        skipBlankLines()
+        val elseBranch = if (match(TokenType.ELSE)) {
+            skipBlankLines()
+            statement()
+        } else {
+            null
+        }
+
+        return Stmt.If(keyword, condition, thenBranch, elseBranch)
+    }
+
+    // whileStatement -> "while" "(" expression ")" NEWLINE* statement ;
+    private fun whileStatement(): Stmt {
+        val keyword = previous()
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.")
+        val condition = expression()
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after while condition.")
+
+        skipBlankLines()
+        val body = statement()
+
+        return Stmt.While(keyword, condition, body)
+    }
+
+    // forStatement -> "for" "(" forInit? "," expression? "," expression? ")" NEWLINE* statement ;
+    // forInit -> "var" IDENTIFIER ( "=" expression )? | expression ;
+    // there is no Stmt.For. the loop is rewritten into:
+    //   { initializer   while (condition) { body   increment } }
+    // the outer block keeps the loop variable from leaking out of the loop
+    private fun forStatement(): Stmt {
+        val keyword = previous()
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.")
+
+        val initializer = when {
+            check(TokenType.COMMA) -> null
+            match(TokenType.VAR) -> varBinding()
+            else -> Stmt.Expression(expression())
+        }
+        consume(TokenType.COMMA, "Expect ',' after loop initializer.")
+
+        val condition = if (!check(TokenType.COMMA)) expression() else null
+        consume(TokenType.COMMA, "Expect ',' after loop condition.")
+
+        val increment = if (!check(TokenType.RIGHT_PAREN)) expression() else null
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after for clauses.")
+
+        skipBlankLines()
+        var body = statement()
+
+        if (increment != null) {
+            body = Stmt.Block(listOf(body, Stmt.Expression(increment)))
+        }
+
+        // a missing condition means the loop runs forever
+        body = Stmt.While(keyword, condition ?: Expr.Literal(true), body)
+
+        if (initializer != null) {
+            body = Stmt.Block(listOf(initializer, body))
+        }
+
+        return body
     }
 
     // blockStatement -> block NEWLINE ;
@@ -72,6 +155,7 @@ class Parser(private val tokens: List<Token>) {
     // parses the declarations up to and including the closing "}"
     private fun block(): List<Stmt> {
         val statements = mutableListOf<Stmt>()
+
 
         skipBlankLines()
 
@@ -105,9 +189,9 @@ class Parser(private val tokens: List<Token>) {
         return assignment()
     }
 
-    // assignment -> IDENTIFIER "=" assignment | equality ;
+    // assignment -> IDENTIFIER "=" assignment | logicOr ;
     private fun assignment(): Expr {
-        val expr = equality()
+        val expr = logicOr()
 
         if (match(TokenType.EQUAL)) {
             val equals = previous()
@@ -118,6 +202,32 @@ class Parser(private val tokens: List<Token>) {
             }
 
             throw error(equals, "Invalid assignment target.")
+        }
+
+        return expr
+    }
+
+    // logicOr -> logicAnd ( "or" logicAnd )* ;
+    private fun logicOr(): Expr {
+        var expr = logicAnd()
+
+        while (match(TokenType.OR)) {
+            val operator = previous()
+            val right = logicAnd()
+            expr = Expr.Logical(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    // logicAnd -> equality ( "and" equality )* ;
+    private fun logicAnd(): Expr {
+        var expr = equality()
+
+        while (match(TokenType.AND)) {
+            val operator = previous()
+            val right = equality()
+            expr = Expr.Logical(expr, operator, right)
         }
 
         return expr
@@ -145,7 +255,7 @@ class Parser(private val tokens: List<Token>) {
                 TokenType.GREATER_EQUAL,
                 TokenType.LESS,
                 TokenType.LESS_EQUAL
-            )) {    
+            )) {
             val operator = previous()
             val right = term()
             expr = Expr.Binary(expr, operator, right)
@@ -180,7 +290,7 @@ class Parser(private val tokens: List<Token>) {
         return expr
     }
 
-    // unary -> ("!" | "-") unary | primary ;
+    // unary -> ("!" | "-") unary | call ;
     private fun unary(): Expr {
         if (match(TokenType.BANG, TokenType.MINUS)) {
             val operator = previous()
@@ -188,7 +298,36 @@ class Parser(private val tokens: List<Token>) {
             return Expr.Unary(operator, right)
         }
 
-        return primary()
+        return call()
+    }
+
+    // call -> primary ( "(" arguments? ")" )* ;
+    // a call is "(" applied to whatever came before it, so f()() and (g)(1) also parse
+    private fun call(): Expr {
+        var expr = primary()
+
+        while (match(TokenType.LEFT_PAREN)) {
+            expr = finishCall(expr)
+        }
+
+        return expr
+    }
+
+    // arguments -> expression ( "," expression )* ;
+    // the "(" was already matched by call()
+    private fun finishCall(callee: Expr): Expr {
+        val arguments = mutableListOf<Expr>()
+
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                arguments.add(expression())
+            } while (match(TokenType.COMMA))
+        }
+
+        // the ")" token is kept so call errors can report its line
+        val paren = consume(TokenType.RIGHT_PAREN, "Expect ')' after arguments.")
+
+        return Expr.Call(callee, paren, arguments)
     }
 
     // primary -> NUMBER | STRING | IDENTIFIER | "true" | "false" | "(" expression ")" ;
@@ -215,11 +354,13 @@ class Parser(private val tokens: List<Token>) {
         throw error(peek(), "Expect expression.")
     }
 
-    // statements end at newline, eof, or right before the '}' that closes its block
+    // statements end at newline, eof, right before the '}' that closes its block,
+    // or right before an 'else' (so "if (x) print 1 else print 2" works on one line)
     private fun endOfStatement(message: String) {
         if (match(TokenType.NEWLINE)) return
         if (isAtEnd()) return
         if (check(TokenType.RIGHT_BRACE)) return
+        if (check(TokenType.ELSE)) return
 
         throw error(peek(), message)
     }
@@ -283,6 +424,7 @@ class Parser(private val tokens: List<Token>) {
 
             // a newline ends the broken statement, continue on the next line
             if (advance().type == TokenType.NEWLINE) return
+
         }
     }
 }

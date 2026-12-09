@@ -1,0 +1,1 @@
+print true and 5 // expect runtime error: Operands must be booleans.

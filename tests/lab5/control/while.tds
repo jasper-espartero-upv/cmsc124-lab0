@@ -1,0 +1,11 @@
+var i = 0
+while (i < 3) {
+  print i // expect: 0
+          // expect: 1
+          // expect: 2
+  i = i + 1
+}
+while (false) print "never runs"
+var n = 3
+while (n > 0) n = n - 1
+print n // expect: 0
