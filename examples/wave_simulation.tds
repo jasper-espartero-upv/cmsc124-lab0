@@ -1,0 +1,157 @@
+// TDscript showcase: defending a base against five waves of enemies.
+// Run it with: ./run examples/wave_simulation.tds
+//
+// The map is a path. Enemies walk it one at a time while towers fire projectiles at them.
+// Defeated enemies drop gold, gold buys tower upgrades between waves, and a
+// once-per-wave ability can stop an enemy just before it reaches the base.
+// Every enemy that reaches the base costs one life.
+
+// ---- Map ----
+var pathLength = 4
+var lives = 10
+var gold = 0
+var turn = 0
+
+// TDscript has no % operator, so the remainder is found by repeated subtraction.
+function remainder(n, divisor) {
+  while (n >= divisor) {
+    n = n - divisor
+  }
+  return n
+}
+
+// ---- Towers and projectiles ----
+// A tower is a closure that remembers its own name, level, damage, and cooldown,
+// and how many projectiles it has fired.
+//   tower("fire", turn)  fires a projectile when the cooldown allows and returns its damage
+//   tower("upgrade", 0)  raises the tower's level and damage
+//   tower("report", 0)   describes the tower
+function makeTower(name, damage, cooldown) {
+  var level = 1
+  var projectilesFired = 0
+
+  function act(command, currentTurn) {
+    if (command == "fire") {
+      if (remainder(currentTurn, cooldown) == 0) {
+        projectilesFired = projectilesFired + 1
+        return damage
+      }
+      return 0
+    } else if (command == "upgrade") {
+      level = level + 1
+      damage = damage + 1
+      return name + " upgraded to level " + level + " with " + damage + " damage"
+    }
+    return name + " (level " + level + ") fired " + projectilesFired + " projectiles"
+  }
+
+  return act
+}
+
+// Higher-order: combines two towers into one attack.
+function makeDefense(first, second) {
+  function attack(currentTurn) {
+    return first("fire", currentTurn) + second("fire", currentTurn)
+  }
+  return attack
+}
+
+var archer = makeTower("Archer", 2, 1)
+var cannon = makeTower("Cannon", 5, 3)
+var defense = makeDefense(archer, cannon)
+
+// ---- Enemies ----
+function enemyName(waveNumber) {
+  if (waveNumber <= 2) {
+    return "Goblin"
+  } else if (waveNumber <= 4) {
+    return "Orc"
+  }
+  return "Troll"
+}
+
+// Recursion: each wave's enemies have 7 more health than the wave before.
+function enemyHealth(waveNumber) {
+  if (waveNumber == 1) {
+    return 6
+  }
+  return enemyHealth(waveNumber - 1) + 7
+}
+
+// ---- Abilities ----
+// Meteor: once per wave, hits an enemy on the last step of the path.
+var meteorDamage = 10
+
+// ---- Upgrades ----
+// Each defeated enemy drops 2 gold. An upgrade costs 6 gold.
+var upgradeCost = 6
+
+// Higher-order: takes a tower and upgrades it if there is enough gold.
+function upgradeTower(towerAct) {
+  if (gold >= upgradeCost) {
+    gold = gold - upgradeCost
+    print "  " + towerAct("upgrade", 0)
+  }
+}
+
+// ---- Waves ----
+// Sends the enemies down the path and returns how many reached the base.
+function runWave(enemyCount, enemyHp) {
+  var reachedBase = 0
+  var meteorReady = true
+
+  for (var i = 1, i <= enemyCount, i = i + 1) {
+    var hp = enemyHp
+    var step = 0
+
+    while (hp > 0 and step < pathLength) {
+      turn = turn + 1
+      step = step + 1
+      hp = hp - defense(turn)
+
+      if (hp > 0 and step == pathLength and meteorReady) {
+        hp = hp - meteorDamage
+        meteorReady = false
+        print "  Meteor hits an enemy at the gate"
+      }
+    }
+
+    if (hp > 0) {
+      reachedBase = reachedBase + 1
+    } else {
+      gold = gold + 2
+    }
+  }
+
+  return reachedBase
+}
+
+// Recursion inside a conditional: plays the next wave only while the base stands.
+function playWaves(waveNumber, lastWave) {
+  var enemyCount = waveNumber + 2
+  var hp = enemyHealth(waveNumber)
+  print "Wave " + waveNumber + ": " + enemyCount + " " + enemyName(waveNumber) + "s with " + hp + " health"
+
+  var reachedBase = runWave(enemyCount, hp)
+  lives = lives - reachedBase
+  if (lives < 0) {
+    lives = 0
+  }
+  print "  " + reachedBase + " reached the base, " + lives + " lives left, " + gold + " gold"
+
+  if (lives == 0) {
+    print "The base fell on wave " + waveNumber
+  } else if (waveNumber < lastWave) {
+    upgradeTower(archer)
+    upgradeTower(cannon)
+    playWaves(waveNumber + 1, lastWave)
+  } else {
+    print "All " + lastWave + " waves defended with " + lives + " lives left"
+  }
+}
+
+print "Defending the base: " + lives + " lives, a path " + pathLength + " steps long"
+print "Towers are values of type " + type(archer)
+playWaves(1, 5)
+print archer("report", 0)
+print cannon("report", 0)
