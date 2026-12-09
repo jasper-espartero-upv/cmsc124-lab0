@@ -14,5 +14,5 @@ function isOdd(n) {
     return isEven(n - 1)
 }
 
-print isEven(10)
-print isOdd(10)
+print isEven(10) // expect: true
+print isOdd(10) // expect: false

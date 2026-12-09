@@ -12,8 +12,8 @@ function makeCounter() {
 var counter = makeCounter()
 var other = makeCounter()
 
-print counter()
-print counter()
-print other()
-print counter()
-print other()
+print counter() // expect: 1
+print counter() // expect: 2
+print other() // expect: 1
+print counter() // expect: 3
+print other() // expect: 2

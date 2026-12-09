@@ -6,5 +6,6 @@ function noReturn() {
     print "Function finished"
 }
 
-print bareReturn()
-print noReturn()
+print bareReturn() // expect: null
+print noReturn() // expect: Function finished
+                 // expect: null

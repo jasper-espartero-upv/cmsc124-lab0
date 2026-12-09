@@ -16,5 +16,6 @@ function makeAdder(amount) {
 
 var addFive = makeAdder(5)
 
-print apply(addOne, 10)
-print addFive(10)
+print apply(addOne, 10) // expect: 11
+print addFive(10) // expect: 15
+print apply(addFive, 10) // expect: 15

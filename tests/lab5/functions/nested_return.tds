@@ -22,5 +22,5 @@ function testWhile() {
     return 0
 }
 
-print testIf(10)
-print testWhile()
+print testIf(10) // expect: Greater than 5
+print testWhile() // expect: 3

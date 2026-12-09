@@ -4,6 +4,6 @@ function test() {
     return count
 }
 
-print test()
-print test()
-print test()
+print test() // expect: 1
+print test() // expect: 1
+print test() // expect: 1

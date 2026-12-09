@@ -2,4 +2,4 @@ function recurse() {
     return recurse()
 }
 
-recurse()
+recurse() // expect runtime error: Stack overflow.
