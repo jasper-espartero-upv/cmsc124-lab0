@@ -3,6 +3,6 @@
 interface Callable {
 
     fun arity(): Int
-    
+
     fun call(evaluator: Evaluator, arguments: List<Any?>): Any?
 }

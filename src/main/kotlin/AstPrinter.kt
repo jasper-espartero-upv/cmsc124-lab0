@@ -23,6 +23,14 @@ class AstPrinter {
                 )
             }
 
+            is Expr.Logical -> {
+                parenthesize(
+                    expr.operator.lexeme,
+                    expr.left,
+                    expr.right
+                )
+            }
+
             is Expr.Variable -> {
                 expr.name.lexeme
             }
@@ -33,6 +41,10 @@ class AstPrinter {
                     Expr.Variable(expr.name),
                     expr.value
                 )
+            }
+
+            is Expr.Call -> {
+                parenthesize("call", expr.callee, *expr.arguments.toTypedArray())
             }
         }
     }
