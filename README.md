@@ -389,7 +389,26 @@ If an Inner scope declares another variable named `x`, that declaration creates 
 
 Every call gets a fresh environment, so local variables do not carry over between calls, and recursion gets its own parameters at every level.
 
+**Scope diagram:**
+
+```text
+Global Environment
+│
+├── greeting = "Hello"
+├── greet → Function
+│   └── Closure: Global Environment
+│
+└── rude → Function
+    └── Closure: Global Environment
+
+        rude() Call Environment
+        └── greeting = "Go away"
+```
+
+
 **Results.** `return expression` ends the call and gives the value. A bare `return`, or reaching the end of the body, gives `null`. A `return` outside a function is a syntax error: `Can't return from top-level code.` Internally, `return` throws a signal that only the function call catches, so it works from inside nested `if`, `while`, and blocks.
+
+Calling a function with the wrong number of arguments causes a runtime error (exit code 70). The error reports the expected number of arguments and the number actually provided.
 
 **Lexical scope.** A name in a function body means what it meant where the function was written:
 

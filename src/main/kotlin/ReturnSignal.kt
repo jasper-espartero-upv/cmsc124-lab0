@@ -1,0 +1,1 @@
+class ReturnSignal(val value: Any?) : RuntimeException()

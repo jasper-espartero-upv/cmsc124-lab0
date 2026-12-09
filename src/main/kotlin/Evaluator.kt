@@ -72,8 +72,11 @@ class Evaluator {
             }
 
             // declares a function: binds its name to a function object holding the current environment
-            is Stmt.Function ->
-                TODO("Person A: define a UserFunction")
+            is Stmt.Function -> {
+                val function = UserFunction(stmt, environment)
+                environment.define(stmt.name.lexeme, function)
+                null
+            }
 
             // runs only the chosen branch
             is Stmt.If -> {
@@ -94,8 +97,10 @@ class Evaluator {
             }
 
             // throws a signal that only the function call catches
-            is Stmt.Return ->
-                TODO("Person A: throw ReturnSignal")
+            is Stmt.Return -> {
+                val value = stmt.value?.let { evaluate(it) }
+                throw ReturnSignal(value)
+            }
 
             // no else branch, Stmt is sealed, so the compiler rejects this
         }
@@ -252,7 +257,11 @@ class Evaluator {
             )
         }
 
-        return callee.call(this, arguments)
+        return try {
+            callee.call(this, arguments)
+        } catch (error: StackOverflowError) {
+            runtimeError(expr.paren, "Stack overflow.")
+        }
     }
 
     // Ensures both operands are numbers before performing arithmetic.
