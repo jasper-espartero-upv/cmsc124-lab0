@@ -106,9 +106,9 @@ class Parser(private val tokens: List<Token>) {
         return assignment()
     }
 
-    // assignment -> IDENTIFIER "=" assignment | equality ;
+    // assignment -> IDENTIFIER "=" assignment | logicOr ;
     private fun assignment(): Expr {
-        val expr = equality()
+        val expr = logicOr()
 
         if (match(TokenType.EQUAL)) {
             val equals = previous()
@@ -119,6 +119,32 @@ class Parser(private val tokens: List<Token>) {
             }
 
             throw error(equals, "Invalid assignment target.")
+        }
+
+        return expr
+    }
+
+    // logicOr -> logicAnd ( "or" logicAnd )* ;
+    private fun logicOr(): Expr {
+        var expr = logicAnd()
+
+        while (match(TokenType.OR)) {
+            val operator = previous()
+            val right = logicAnd()
+            expr = Expr.Logical(expr, operator, right)
+        }
+
+        return expr
+    }
+
+    // logicAnd -> equality ( "and" equality )* ;
+    private fun logicAnd(): Expr {
+        var expr = equality()
+
+        while (match(TokenType.AND)) {
+            val operator = previous()
+            val right = equality()
+            expr = Expr.Logical(expr, operator, right)
         }
 
         return expr
@@ -146,7 +172,7 @@ class Parser(private val tokens: List<Token>) {
                 TokenType.GREATER_EQUAL,
                 TokenType.LESS,
                 TokenType.LESS_EQUAL
-            )) {    
+            )) {
             val operator = previous()
             val right = term()
             expr = Expr.Binary(expr, operator, right)
