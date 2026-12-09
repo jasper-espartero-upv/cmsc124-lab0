@@ -534,6 +534,7 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 - A lexical error can cause an extra syntax error on the same line, because the parser never sees the invalid character.
 - In the REPL, line numbers in error messages restart at 1 for each input.
 - Block comments cannot be nested.
+- - In the REPL, `else` must be on the same line as the `}` that closes the `if` branch (`} else {`). The REPL runs the `if` as soon as its braces are balanced, so an `else` on the next line arrives too late. In files, both styles work.
 
 ## Changelog
 
