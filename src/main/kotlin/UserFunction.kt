@@ -20,8 +20,11 @@ class UserFunction(
             )
         }
 
-        evaluator.executeBlock(declaration.body, environment)
-
-        return null
+        return try {
+            evaluator.executeBlock(declaration.body, environment)
+            null
+        } catch (signal: ReturnSignal) {
+            signal.value
+        }
     }
 }

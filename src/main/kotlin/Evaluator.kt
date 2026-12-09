@@ -97,8 +97,10 @@ class Evaluator {
             }
 
             // throws a signal that only the function call catches
-            is Stmt.Return ->
-                TODO("Person A: throw ReturnSignal")
+            is Stmt.Return -> {
+                val value = stmt.value?.let { evaluate(it) }
+                throw ReturnSignal(value)
+            }
 
             // no else branch, Stmt is sealed, so the compiler rejects this
         }
