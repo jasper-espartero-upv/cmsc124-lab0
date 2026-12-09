@@ -1,4 +1,4 @@
-f()
-f(1, 2)
-getCallback()()
-(1 + 2)(3)
+(call f)
+(call f 1.0 2.0)
+(call (call getCallback))
+(call (group (+ 1.0 2.0)) 3.0)
