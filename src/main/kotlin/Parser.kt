@@ -58,7 +58,7 @@ class Parser(private val tokens: List<Token>) {
         return Stmt.Var(name, initializer)
     }
 
-    // statement -> printStatement | blockStatement | expressionStatement ;
+    // statement -> printStatement | whileStatement | ifStatement | blockStatement | forStatement | expressionStatement ;
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
         if (match(TokenType.WHILE)) return whileStatement()
@@ -290,7 +290,7 @@ class Parser(private val tokens: List<Token>) {
         return expr
     }
 
-    // unary -> ("!" | "-") unary | primary ;
+    // unary -> ("!" | "-") unary | call ;
     private fun unary(): Expr {
         if (match(TokenType.BANG, TokenType.MINUS)) {
             val operator = previous()
@@ -298,7 +298,36 @@ class Parser(private val tokens: List<Token>) {
             return Expr.Unary(operator, right)
         }
 
-        return primary()
+        return call()
+    }
+
+    // call -> primary ( "(" arguments? ")" )* ;
+    // a call is "(" applied to whatever came before it, so f()() and (g)(1) also parse
+    private fun call(): Expr {
+        var expr = primary()
+
+        while (match(TokenType.LEFT_PAREN)) {
+            expr = finishCall(expr)
+        }
+
+        return expr
+    }
+
+    // arguments -> expression ( "," expression )* ;
+    // the "(" was already matched by call()
+    private fun finishCall(callee: Expr): Expr {
+        val arguments = mutableListOf<Expr>()
+
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                arguments.add(expression())
+            } while (match(TokenType.COMMA))
+        }
+
+        // the ")" token is kept so call errors can report its line
+        val paren = consume(TokenType.RIGHT_PAREN, "Expect ')' after arguments.")
+
+        return Expr.Call(callee, paren, arguments)
     }
 
     // primary -> NUMBER | STRING | IDENTIFIER | "true" | "false" | "(" expression ")" ;
