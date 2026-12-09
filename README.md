@@ -389,6 +389,9 @@ If an Inner scope declares another variable named `x`, that declaration creates 
 
 Every call gets a fresh environment, so local variables do not carry over between calls, and recursion gets its own parameters at every level.
 
+**Scope diagram:**
+
+```text
 Global Environment
 │
 ├── greeting = "Hello"
@@ -397,9 +400,11 @@ Global Environment
 │
 └── rude → Function
     └── Closure: Global Environment
-        │
-        └── rude() Call Environment
-            └── greeting = "Go away"
+
+        rude() Call Environment
+        └── greeting = "Go away"
+```
+
 
 **Results.** `return expression` ends the call and gives the value. A bare `return`, or reaching the end of the body, gives `null`. A `return` outside a function is a syntax error: `Can't return from top-level code.` Internally, `return` throws a signal that only the function call catches, so it works from inside nested `if`, `while`, and blocks.
 
