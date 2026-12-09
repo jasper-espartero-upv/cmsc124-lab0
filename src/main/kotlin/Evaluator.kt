@@ -26,7 +26,7 @@ class Evaluator {
 
             // "and" / "or": only evaluates the right side when it's needed
             is Expr.Logical ->
-                TODO("Person B: evaluateLogical")
+                evaluateLogical(expr)
 
             // Retrieve the value of an existing variable.
             is Expr.Variable ->
@@ -197,6 +197,17 @@ class Evaluator {
         }
     }
 
+    // Unlike binary operators, the right side is only evaluated when the left
+    // side doesn't decide the result: "false and x" and "true or x" skip x.
+    private fun evaluateLogical(expr: Expr.Logical): Boolean {
+        val left = requireBoolean(expr.operator, evaluate(expr.left))
+
+        if (expr.operator.type == TokenType.OR && left) return true
+        if (expr.operator.type == TokenType.AND && !left) return false
+
+        return requireBoolean(expr.operator, evaluate(expr.right))
+    }
+
     // Ensures both operands are numbers before performing arithmetic.
     private fun requireNumbers(
         operator: Token,
@@ -208,6 +219,15 @@ class Evaluator {
         }
 
         return Pair(left, right)
+    }
+
+    // Ensures an operand of "and" / "or" is a boolean.
+    private fun requireBoolean(operator: Token, value: Any?): Boolean {
+        if (value !is Boolean) {
+            runtimeError(operator, "Operands must be booleans.")
+        }
+
+        return value
     }
 
     // Values of different types are unequal; two null values are equal.
