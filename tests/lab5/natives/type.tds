@@ -1,0 +1,6 @@
+print type(42) // expect: number
+print type("tower") // expect: string
+print type(true) // expect: boolean
+print type(null) // expect: null
+print type(clock) // expect: function
+print type(type(1)) // expect: string

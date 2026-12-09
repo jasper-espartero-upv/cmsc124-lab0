@@ -1,0 +1,5 @@
+var start = clock()
+var later = clock()
+print type(start) // expect: number
+print start > 0 // expect: true
+print later >= start // expect: true

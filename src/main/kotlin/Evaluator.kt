@@ -7,6 +7,10 @@ class Evaluator {
     // Stores variable names and their current values.
     private var environment = globals
 
+    init {
+        defineNatives(globals)
+    }
+
     fun evaluate(expr: Expr): Any? {
         return when (expr) {
             // Return the value directly for literals.
@@ -40,7 +44,7 @@ class Evaluator {
 
             // a call: callee must be a Callable, argument count must match its arity
             is Expr.Call ->
-                TODO("Person A: evaluateCall")
+                evaluateCall(expr)
         }
     }
 
@@ -229,6 +233,26 @@ class Evaluator {
         }
 
         return value
+    }
+
+    // Evaluates the callee, then the arguments left to right, then checks once,
+    // for user and native functions alike, that the callee can be called with that many arguments.
+    private fun evaluateCall(expr: Expr.Call): Any? {
+        val callee = evaluate(expr.callee)
+        val arguments = expr.arguments.map { evaluate(it) }
+
+        if (callee !is Callable) {
+            runtimeError(expr.paren, "Can only call functions.")
+        }
+
+        if (arguments.size != callee.arity()) {
+            runtimeError(
+                expr.paren,
+                "Expected ${callee.arity()} arguments but got ${arguments.size}."
+            )
+        }
+
+        return callee.call(this, arguments)
     }
 
     // Ensures both operands are numbers before performing arithmetic.
