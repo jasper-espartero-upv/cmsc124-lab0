@@ -62,6 +62,7 @@ class Parser(private val tokens: List<Token>) {
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
         if (match(TokenType.WHILE)) return whileStatement()
+        if (match(TokenType.IF)) return ifStatement()
         if (match(TokenType.LEFT_BRACE)) return blockStatement()
         if (match(TokenType.FOR)) return forStatement()
 
@@ -330,6 +331,7 @@ class Parser(private val tokens: List<Token>) {
         if (match(TokenType.NEWLINE)) return
         if (isAtEnd()) return
         if (check(TokenType.RIGHT_BRACE)) return
+        if (check(TokenType.ELSE)) return
 
         throw error(peek(), message)
     }
