@@ -257,7 +257,11 @@ class Evaluator {
             )
         }
 
-        return callee.call(this, arguments)
+        return try {
+            callee.call(this, arguments)
+        } catch (error: StackOverflowError) {
+            runtimeError(expr.paren, "Stack overflow.")
+        }
     }
 
     // Ensures both operands are numbers before performing arithmetic.
