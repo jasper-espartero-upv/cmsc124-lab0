@@ -2,4 +2,4 @@ function add(a, b) {
     return a + b
 }
 
-add(10)
+add(10) // expect runtime error: Expected 2 arguments but got 1.

@@ -1,1 +1,1 @@
-return 67
+return 67 // expect error: Can't return from top-level code.

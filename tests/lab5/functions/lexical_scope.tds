@@ -9,4 +9,4 @@ function rude() {
     greet()
 }
 
-rude()
+rude() // expect: Hello
