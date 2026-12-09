@@ -1,5 +1,25 @@
-var x = 10
-var y = 20
-x = 30
-x
-y
+// Tower Defense: Tower Upgrade System
+
+var money = 200
+var tower_damage = 10
+var upgrade_cost = 75
+
+print "=== Tower Upgrade ==="
+print "Current money:"
+print money
+
+// Purchase an upgrade
+{
+    money = money - upgrade_cost
+    tower_damage = tower_damage + 5
+
+    print "Upgrade purchased!"
+    print "Remaining money:"
+    print money
+    print "New tower damage:"
+    print tower_damage
+}
+
+print "=== Updated Game Status ==="
+print money
+print tower_damage
