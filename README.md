@@ -26,6 +26,16 @@
 | `./run --eval <file>`     | Runs the program like `./run <file>`, and also prints the value of each expression statement. |
 | `./run`                   | Starts the REPL. A block can be typed over several lines; the `.` prompt means a block is still open. |
 
+### Example program
+
+`examples/wave_simulation.tds` defends a base against five waves of enemies, using the tower defense ideas TDscript is built around. The map is a path the enemies walk. Towers are closures that fire projectiles and remember their own level. Defeated enemies drop gold that buys upgrades between waves, and a once-per-wave Meteor ability stops an enemy at the gate. Recursion grows enemy health and plays each wave in turn. Run it with:
+
+```bash
+./run examples/wave_simulation.tds
+```
+
+Writing it showed three gaps in the language. There are no lists, so each tower is its own variable. There is no remainder operator, so the program finds remainders with a loop. And the tower defense words are reserved keywords with no grammar yet, so they cannot be used as names either: `upgrade` had to become `upgradeTower`, and `wave` became `waveNumber`.
+
 ## Grammar
 
 The grammar goes from a whole program down to the tightest-binding expressions. Within expressions, precedence goes from loosest (`assignment`) to tightest (`primary`).
@@ -553,7 +563,8 @@ The scanner follows a conventional tokenization approach where whitespace is ign
 - A lexical error can cause an extra syntax error on the same line, because the parser never sees the invalid character.
 - In the REPL, line numbers in error messages restart at 1 for each input.
 - Block comments cannot be nested.
-- - In the REPL, `else` must be on the same line as the `}` that closes the `if` branch (`} else {`). The REPL runs the `if` as soon as its braces are balanced, so an `else` on the next line arrives too late. In files, both styles work.
+- There are no lists or other collections, and no remainder (`%`) operator.
+- In the REPL, `else` must be on the same line as the `}` that closes the `if` branch (`} else {`). The REPL runs the `if` as soon as its braces are balanced, so an `else` on the next line arrives too late. In files, both styles work.
 
 ## Changelog
 
