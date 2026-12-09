@@ -1,5 +1,6 @@
 class Parser(private val tokens: List<Token>) {
     private var current = 0
+    private var functionDepth = 0
 
     // true once any syntax error has been reported, the caller just decides what to
     // do about it, file modes exit with 65, the REPL just skips that input
@@ -27,15 +28,44 @@ class Parser(private val tokens: List<Token>) {
         return statements
     }
 
-    // declaration -> varDeclaration | statement ;
+    // declaration -> functionDeclaration | varDeclaration | statement ;
     // catches syntax errors, returns null for statements with an error
     private fun declaration(): Stmt? {
         return try {
-            if (match(TokenType.VAR)) varDeclaration() else statement()
+            when {
+                match(TokenType.FUNCTION) -> functionDeclaration()
+                match(TokenType.VAR) -> varDeclaration()
+                else -> statement()
+            }
         } catch (error: ParseError) {
             synchronize()
             null
         }
+    }
+
+    // functionDeclaration -> "function" IDENTIFIER "(" parameters? ")" "{" block "}" ;
+    private fun functionDeclaration(): Stmt.Function {
+        val name = consume(TokenType.IDENTIFIER, "Expect function name.")
+        consume(TokenType.LEFT_PAREN, "Expect '(' after function name.")
+
+        val parameters = mutableListOf<Token>()
+        if (!check(TokenType.RIGHT_PAREN)) {
+            do {
+                parameters.add(consume(TokenType.IDENTIFIER, "Expect parameter name."))
+            } while (match(TokenType.COMMA))
+        }
+
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after parameters.")
+        consume(TokenType.LEFT_BRACE, "Expect '{' before function body.")
+
+        functionDepth++
+        val body = try {
+            block()
+        } finally {
+            functionDepth--
+        }
+
+        return Stmt.Function(name, parameters, body)
     }
 
     // varDeclaration -> "var" IDENTIFIER ( "=" expression )? NEWLINE ;
@@ -61,6 +91,7 @@ class Parser(private val tokens: List<Token>) {
     // statement -> printStatement | whileStatement | ifStatement | blockStatement | forStatement | expressionStatement ;
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
+        if (match(TokenType.RETURN)) return returnStatement()
         if (match(TokenType.WHILE)) return whileStatement()
         if (match(TokenType.IF)) return ifStatement()
         if (match(TokenType.LEFT_BRACE)) return blockStatement()
@@ -168,6 +199,24 @@ class Parser(private val tokens: List<Token>) {
 
         consume(TokenType.RIGHT_BRACE, "Expect '}' after block.")
         return statements
+    }
+
+    // returnStatement -> "return" expression? NEWLINE ;
+    private fun returnStatement(): Stmt.Return {
+        val keyword = previous()
+
+        if (functionDepth == 0) {
+            throw error(keyword, "Can't return from top-level code.")
+        }
+
+        val value = if (check(TokenType.NEWLINE) || check(TokenType.RIGHT_BRACE) || isAtEnd()) {
+            null
+        } else {
+            expression()
+        }
+
+        endOfStatement("Expect newline after return value.")
+        return Stmt.Return(keyword, value)
     }
 
     // printStatement -> "print" expression NEWLINE ;
