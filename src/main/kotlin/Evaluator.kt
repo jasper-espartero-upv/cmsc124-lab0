@@ -72,8 +72,11 @@ class Evaluator {
             }
 
             // declares a function: binds its name to a function object holding the current environment
-            is Stmt.Function ->
-                TODO("Person A: define a UserFunction")
+            is Stmt.Function -> {
+                val function = UserFunction(stmt, environment)
+                environment.define(stmt.name.lexeme, function)
+                null
+            }
 
             // runs only the chosen branch
             is Stmt.If -> {
