@@ -1,0 +1,10 @@
+function greet() {
+    return "Hello"
+}
+
+function add(a, b, c) {
+    return a + b + c
+}
+
+print greet()
+print add(10, 20, 30)
