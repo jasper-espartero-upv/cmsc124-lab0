@@ -1,7 +1,11 @@
 class Evaluator {
 
+    // the outermost scope. native functions are defined here before user code runs,
+    // and it stays the same while "environment" changes inside blocks and calls
+    val globals = Environment()
+
     // Stores variable names and their current values.
-   private var environment = Environment()
+    private var environment = globals
 
     fun evaluate(expr: Expr): Any? {
         return when (expr) {
@@ -20,6 +24,10 @@ class Evaluator {
             is Expr.Binary ->
                 evaluateBinary(expr)
 
+            // "and" / "or": only evaluates the right side when it's needed
+            is Expr.Logical ->
+                TODO("Person B: evaluateLogical")
+
             // Retrieve the value of an existing variable.
             is Expr.Variable ->
                 environment.get(expr.name)
@@ -29,6 +37,10 @@ class Evaluator {
                 val value = evaluate(expr.value)
                 environment.assign(expr.name, value)
             }
+
+            // a call: callee must be a Callable, argument count must match its arity
+            is Expr.Call ->
+                TODO("Person A: evaluateCall")
         }
     }
 
@@ -55,10 +67,23 @@ class Evaluator {
                 null
             }
 
+            // declares a function: binds its name to a function object holding the current environment
+            is Stmt.Function ->
+                TODO("Person A: define a UserFunction")
+
+            is Stmt.If ->
+                TODO("Person B: run only the chosen branch")
+
+            is Stmt.While ->
+                TODO("Person B: loop while the condition is true")
+
+            // throws a signal that only the function call catches
+            is Stmt.Return ->
+                TODO("Person A: throw ReturnSignal")
+
             // no else branch, Stmt is sealed, so the compiler rejects this
         }
     }
-
 
     fun executeBlock(statements: List<Stmt>, scope: Environment) {
         val previous = environment
