@@ -40,6 +40,13 @@ class Parser(private val tokens: List<Token>) {
 
     // varDeclaration -> "var" IDENTIFIER ( "=" expression )? NEWLINE ;
     private fun varDeclaration(): Stmt {
+        val binding = varBinding()
+        endOfStatement("Expect newline after variable declaration.")
+        return binding
+    }
+
+    // the part of a var declaration before its end, shared with the for initializer
+    private fun varBinding(): Stmt.Var {
         val name = consume(TokenType.IDENTIFIER, "Expect variable name.")
 
         val initializer = if (match(TokenType.EQUAL)) {
@@ -47,8 +54,6 @@ class Parser(private val tokens: List<Token>) {
         } else {
             null
         }
-
-        endOfStatement("Expect newline after variable declaration.")
 
         return Stmt.Var(name, initializer)
     }
@@ -58,6 +63,7 @@ class Parser(private val tokens: List<Token>) {
         if (match(TokenType.PRINT)) return printStatement()
         if (match(TokenType.WHILE)) return whileStatement()
         if (match(TokenType.LEFT_BRACE)) return blockStatement()
+        if (match(TokenType.FOR)) return forStatement()
 
         return expressionStatement()
     }
@@ -96,6 +102,45 @@ class Parser(private val tokens: List<Token>) {
         val body = statement()
 
         return Stmt.While(keyword, condition, body)
+    }
+
+    // forStatement -> "for" "(" forInit? "," expression? "," expression? ")" NEWLINE* statement ;
+    // forInit -> "var" IDENTIFIER ( "=" expression )? | expression ;
+    // there is no Stmt.For. the loop is rewritten into:
+    //   { initializer   while (condition) { body   increment } }
+    // the outer block keeps the loop variable from leaking out of the loop
+    private fun forStatement(): Stmt {
+        val keyword = previous()
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'for'.")
+
+        val initializer = when {
+            check(TokenType.COMMA) -> null
+            match(TokenType.VAR) -> varBinding()
+            else -> Stmt.Expression(expression())
+        }
+        consume(TokenType.COMMA, "Expect ',' after loop initializer.")
+
+        val condition = if (!check(TokenType.COMMA)) expression() else null
+        consume(TokenType.COMMA, "Expect ',' after loop condition.")
+
+        val increment = if (!check(TokenType.RIGHT_PAREN)) expression() else null
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after for clauses.")
+
+        skipBlankLines()
+        var body = statement()
+
+        if (increment != null) {
+            body = Stmt.Block(listOf(body, Stmt.Expression(increment)))
+        }
+
+        // a missing condition means the loop runs forever
+        body = Stmt.While(keyword, condition ?: Expr.Literal(true), body)
+
+        if (initializer != null) {
+            body = Stmt.Block(listOf(initializer, body))
+        }
+
+        return body
     }
 
     // blockStatement -> block NEWLINE ;
