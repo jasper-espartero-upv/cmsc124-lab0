@@ -26,6 +26,10 @@ enum class TokenType {
     FOR,
     FUNCTION,
     RETURN,
+    
+    AND,
+
+    OR,
     TRUE,
     FALSE,
     NULL,
