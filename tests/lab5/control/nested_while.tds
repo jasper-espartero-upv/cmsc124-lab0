@@ -1,0 +1,12 @@
+var row = 1
+while (row <= 2) {
+  var col = 1
+  while (col <= 2) {
+    print row * 10 + col // expect: 11
+                         // expect: 12
+                         // expect: 21
+                         // expect: 22
+    col = col + 1
+  }
+  row = row + 1
+}

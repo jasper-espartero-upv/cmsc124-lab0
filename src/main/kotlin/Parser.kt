@@ -56,6 +56,7 @@ class Parser(private val tokens: List<Token>) {
     // statement -> printStatement | blockStatement | expressionStatement ;
     private fun statement(): Stmt {
         if (match(TokenType.PRINT)) return printStatement()
+        if (match(TokenType.WHILE)) return whileStatement()
         if (match(TokenType.LEFT_BRACE)) return blockStatement()
 
         return expressionStatement()
@@ -82,6 +83,19 @@ class Parser(private val tokens: List<Token>) {
         }
 
         return Stmt.If(keyword, condition, thenBranch, elseBranch)
+    }
+
+    // whileStatement -> "while" "(" expression ")" NEWLINE* statement ;
+    private fun whileStatement(): Stmt {
+        val keyword = previous()
+        consume(TokenType.LEFT_PAREN, "Expect '(' after 'while'.")
+        val condition = expression()
+        consume(TokenType.RIGHT_PAREN, "Expect ')' after while condition.")
+
+        skipBlankLines()
+        val body = statement()
+
+        return Stmt.While(keyword, condition, body)
     }
 
     // blockStatement -> block NEWLINE ;

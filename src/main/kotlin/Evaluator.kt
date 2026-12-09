@@ -81,8 +81,13 @@ class Evaluator {
                 null
             }
 
-            is Stmt.While ->
-                TODO("Person B: loop while the condition is true")
+            // checks the condition before every iteration, so the body can run zero times
+            is Stmt.While -> {
+                while (evaluateCondition(stmt.keyword, stmt.condition)) {
+                    execute(stmt.body)
+                }
+                null
+            }
 
             // throws a signal that only the function call catches
             is Stmt.Return ->
